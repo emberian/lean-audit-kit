@@ -1,6 +1,45 @@
-# Lean Audit Kit 0.2.0 · Design and results
+# Lean Audit Kit 0.3.0 · Design and results
 
 15 December 2026
+
+## 0.3.0 results
+
+**Three loops are visible in the parallel-move scheduler.** The outer worker spends fuel, searches for a move, and scans pending sources while testing a candidate. Two other examples show why the inputs matter. A verifier checks successive instructions against the same list. A block builder resumes where the last scan stopped.
+
+| Sample | Evidence from 0.3.0 | Interpretation |
+|---|---|---|
+| LeanSVM `Compiler.CodeGen` and `Compiler.Optimize` | 710 freshly compiled IR bodies, 146 nested paths, two live closure captures | The scheduler has three levels. The two closures in a `forwardOptPass` specialization both capture the still-live `x_334`. |
+| LeanSVM `SBPF.RequisiteVerifier` | 32 proof terms, 1,806,715 raw heartbeats | Ten `decide` heads account for 1,765,916 (97.7%). Start with the generated proof of `witness_verify_valid_v3_passes` at 591,192. |
+| Percolator, six verification modules | 145 terms, 2,104,184 raw heartbeats, no nested cost paths | Twenty terms headed by `Lean.Omega.Constraint.not_sat'_of_isImpossible` account for 1,080,043 (51.3%). Nine in `AbstractJustMustExit` account for 444,416. |
+| Trjitt, four modules on RC2 | 1,224 IR bodies, five nested paths, 863 terms | 147 equality transports in `Sbpf` account for 5,493,189 of 16,609,745 raw heartbeats. The peak is `decodeAtWithMode.match_6.congr_eq_125` at 122,416. |
+
+These runs completed without analysis errors. The existing compiler artifacts gave 708 bodies and 145 paths. Both builds produced the same scheduler path and two live captures. The fresh verifier and Percolator used source compiled into a separate directory. The Percolator and Trjitt selections and dependency caveats match the study below. Counts include generated workers and proof helpers. To reproduce the compiler pair, run `--only ir --json pair.json LeanSVM.Compiler.CodeGen LeanSVM.Compiler.Optimize` with the fresh library path after the full driver. For the verifier use `--kernel LeanSVM.SBPF.RequisiteVerifier`. The tracked benchmark files below preserve the 0.2.0 measurements.
+
+### Reading the cost witnesses
+
+* **Parallel moves.** `emitParallelLocMovesLoop → Array.findIdx?.loop → Array.anyMUnsafe.any` has input sets `[[1], [2], [2]]`. In `LeanSVM/Compiler/CodeGen.lean`, fuel starts at four times the pending length plus 16. The two inner searches can stop early. The cubic candidate suggests testing adversarial move orders and measuring predicate calls before considering an index of outstanding sources. The warm module's imports differ from current source. The fresh build includes the new dependency.
+* **Field retention.** In the fresh `forwardOptPass`, node 202 increments projected field `x_4` before the worker rebuilds `Func.mk` as `x_77` from `x_1`. That locates the reference to inspect when deciding whether to preserve the old structure. It does not establish that the whole structure was copied.
+* **Repeated scanning.** In the fresh verifier, `checkAllDecoded → checkInsnJumpTarget → checkRelativeTarget → List.any…hasSlotStart` has input sets `[[4], [3]]`. The fourth argument shrinks while the third stays intact. This is the same quadratic risk found independently by the narrower argument-identity pass.
+* **Separate dimensions.** Trjitt's `runFuel → stepInsn → GuestMem.storeWithCfg → storeExtRegions → findExtRegionIdxGo` connects slots 3 and 4. For repeated external stores, examine the number of executed steps times the number of regions inspected. A fixed small region count changes the scaling.
+* **Cursor feedback.** Trjitt's `verifyBuildBlocksLoop → verifyScanBlockLoop` has two levels but carries the projected `endPc` back into the cursor slot. The source advances to the end of the scanned block. Charging a whole-program scan for each block would overcount. The text view reports depth and flags this case for review.
+
+### How the analyses work
+
+[CFG](LeanAudit/CFG.lean) numbers instructions in postorder. A join declaration registers its target. Only a jump transfers control there. The reachable graph keeps the real continuation and adds virtual recursive edges only for loop discovery. [Cost](LeanAudit/Cost.lean) uses Lean's Tarjan implementation on reachable full applications and again inside each function. It peels single-entry loop headers, counts an irreducible component once, and includes non-tail work during unwinding. Calls within one recursive component share a loop level. Simple paths propagate through mutual recursion for at most the component size.
+
+A forward fixed point unions formal dependencies across operands and simultaneous jump bindings. Each level uses the first observed exit test, falling back to the available inputs when no exit test is visible. At a call, the callee's masks are translated through the actual arguments. Levels with no remaining input dependency drop out. The report keeps a deepest witness for each pair of outer input sets. The depth models one linear trip count per level. It cannot prove trip counts, independence, path feasibility or termination. Branching recursion may cost more, and shrinking partitions or fixed-width inputs may cost less. Opaque calls and indirect applications can hide work.
+
+[Ownership](LeanAudit/Ownership.lean) computes backward may-liveness and forward local multiplicities on real edges. Jump arguments are substituted simultaneously. An increment records its original variable, node and excess count. Decrements subtract tokens. Conflicting counts or sites widen to unknown, and potentially consuming calls invalidate facts. [IRFbip](LeanAudit/IRFbip.lean) checks live receivers at modeled mutation operations and tracks the source of projected fields in structure rebuilds. A projected field can carry the increment even when the parent does not. A reference-valued binding starts with one modeled reference. This abstraction cannot establish heap uniqueness, dynamic reference counts or object sizes.
+
+The same graph identifies live references captured by partial applications and follows storage and return evidence backwards through jumps. A closure can still escape through an unknown callee. The deforestation rule requires a reference constructor, projections and immediate release, allowing increments of projected fields. The tail-modulo-cons rule requires direct construction and return after a self-call. Repeated direct `evalTactic` dispatch is a review hint. Indirect tactic costs need elaboration traces.
+
+Kernel clusters partition individual samples by module and the proof head after stripping outer binders, lets and metadata. Common heads share the labels `refl`, `decide` and `transport`. Other named heads retain their constant name. The reported peak identifies a term to inspect. Clusters measure whole declaration checks, including signatures. They cannot time a specific unfolding or reconstruct a tactic script. Summing clusters and theorem groups together would double count.
+
+### Synthetic checks
+
+Both toolchains passed the tests in [Tests.lean](LeanAudit/Tests.lean). They cover custom quadratic and cubic recursion, work on return, mutually recursive helpers, nested jumps, feedback, a library scan through a wrapper, increment provenance, projection churn, live captures, tail-modulo-cons and tactic dispatch. The compiled two-module fixture checks a cross-module scan and a consuming wrapper. **Zero false positives on the tested clean controls** includes literal-bound work, linear recursion, sequential scans, exit-only calls, unreachable joins, balanced or persistent increments, inconsistent predecessors, escaping aggregates and one-shot closures and tactics. This is a property of these fixtures. No population-wide false-positive rate was measured.
+
+## 0.2.0 study and baseline
 
 **The best place to start is the proof you think is cheap.** In the five-module LeanSVM sample, two executable witnesses accounted for 94.08% of kernel replay heartbeats. The most expensive individual term had only 440 distinct expression nodes. In Percolator, changing one proof while preserving its exact signature cut its grouped replay cost by 93.1%. In Trjitt, one byte-array proof spread its cost across 90 declarations.
 
@@ -8,7 +47,7 @@ The compiler result worth acting on is a traversal in LeanSVM's dead-helper elim
 
 [Recorded runs and paths](benchmarks/results/summary.json) · [Reachability samples](benchmarks/results/reachability.csv) · [Paired proof measurements](benchmarks/results/proof-comparison.json) · [Commands](README.md)
 
-## What changed
+### What changed in 0.2.0
 
 The original checks remain available. The new views address three questions that the old rule counts couldn't answer.
 
@@ -103,7 +142,7 @@ The source graph uses one umbrella entry per row. Edges outside its top-level mo
 
 **Proof measurements.** [KernelProfile.lean](LeanAudit/KernelProfile.lean) passes a fresh-name copy of each theorem to `Kernel.Environment.addDeclCore` against the imported kernel environment. It discards the returned environment. The time and [raw heartbeat](https://lean-lang.org/doc/api/Lean/Util/Heartbeats.html) deltas include call overhead and checking the signature. Divide by 1,000 to compare with user-facing heartbeats. Unlike a [fresh replay with leanchecker](https://github.com/leanprover/lean4checker), the existing dependencies are trusted. This profiler cannot certify a build. The tests include a deliberately invalid proof that the kernel must reject.
 
-A group edge requires both a strict name prefix and a constant reference from the enclosing proof value. The closest referring ancestor wins. This partitions measured declarations once, including transitive nested helpers. Unrelated shared lemmas and helpers behind definitions may remain separate. Scope affects grouping. [Lean's trace profiler](https://lean-lang.org/doc/api/Lean/Util/Trace.html) is the right follow-up for elaboration. The [Batteries simp linter](https://leanprover-community.github.io/mathlib4_docs/Batteries/Linter/Simp.html) checks normal forms. `SimpTheorems` and `DiscrTree.getMatch` expose candidates, but a post-import query cannot recover historical local simp sets, retries or tactic costs. I excluded speculative tactic warnings.
+A group edge requires both a strict name prefix and a constant reference from the enclosing proof value. The closest referring ancestor wins. This partitions measured declarations once, including transitive nested helpers. Unrelated shared lemmas and helpers behind definitions may remain separate. Scope affects grouping. [Lean's trace profiler](https://lean-lang.org/doc/api/Lean/Util/Trace.html) is the right follow-up for elaboration. The [Batteries simp linter](https://leanprover-community.github.io/mathlib4_docs/Batteries/Linter/Simp.html) checks normal forms. `SimpTheorems` and `DiscrTree.getMatch` expose candidates, but a post-import query cannot recover historical local simp sets, retries or tactic costs. The loop dispatch check in 0.3.0 uses direct IR calls only.
 
 **Graph.** [Graph.lean](LeanAudit/Graph.lean) uses Lean's fast import parser and `readModuleData` for public parts. The latter reads the serialized module without executing its initializers. Mapped data stays alive until CLI exit. The [import-graph project](https://github.com/leanprover-community/import-graph) already provides rich dependency and redundant-import tools. Here the extra comparison is between source imports and the artifact headers on disk, with an explicit coverage boundary. A topological pass finds earliest finishes and a witness chain. Reverse order gives longest remaining distance and distinct dependents by set union. Slack is the longest chain length minus the longest chain through that node. Dense transitive sets can take quadratic space. Import modifiers, content changes and version-compatible stale bodies can escape the name-set comparison.
 
@@ -125,6 +164,6 @@ The source checkouts observed were `lean-svm 273b006`, `percolator-lean 47883f1`
 
 ## Upstream plan
 
-1. **Ship the toolchain-specific Lake package.** Keep the normal import limited to the library and commands. Run the native executable in a separate CI step with the project's artifact search path. Publish source, versioned JSON examples and a matrix for both toolchains after choosing a license. Gate trust findings first. Record new paths and grouped cost deltas in review output.
+1. **Ship the toolchain-specific Lake package.** Keep the normal import limited to the library and commands. Run the native executable in a separate CI step with the project's artifact search path. Publish source, versioned JSON examples and a matrix for both toolchains under Apache-2.0. Gate trust findings first. Record new paths and grouped cost deltas in review output.
 2. **Extend the two measured wins.** For LeanSVM, benchmark a compiled worklist and prove membership equivalence for the actual program invariants. For Percolator, review the direct proof against the pinned dependency build. For Trjitt, measure a factored byte-write lemma across all widths. Each change should preserve signatures and axiom policy.
-3. **Improve attribution before adding more rules.** Import real Lake job durations for weighted critical paths. Pair replay records with elaboration traces by module and declaration. Add join-argument data flow and differential tests against generated code. For SARIF, require reliable declaration ranges or explicitly report module-level locations for generated workers. Avoid inventing source lines for specializations.
+3. **Improve attribution before adding more rules.** Import real Lake job durations for weighted critical paths. Pair replay records with elaboration traces by module and declaration. Extend differential tests of join-argument data flow against generated code. For SARIF, require reliable declaration ranges or explicitly report module-level locations for generated workers. Avoid inventing source lines for specializations.

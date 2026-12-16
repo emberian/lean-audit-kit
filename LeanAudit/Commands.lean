@@ -1,3 +1,4 @@
+import LeanAudit.Cost
 import LeanAudit.Compiled
 import LeanAudit.KernelProfile
 import LeanAudit.AlgoPathology
@@ -26,7 +27,9 @@ structure Report where
   findings : Findings := #[]
   errors : Array String := #[]
   kernel : Array KernelProfile.Sample := #[]
+  kernelClusters : Array KernelProfile.Cluster := #[]
   kernelGroups : Array KernelProfile.Group := #[]
+  costs : Array Cost.Estimate := #[]
   compiled : Option Compiled.Evidence := none
   deriving Inhabited, ToJson
 
@@ -53,12 +56,20 @@ def Report.text (r : Report) : String := Id.run do
       lines := lines.push s!"{f} (+{count-1} other sites)"
       counts := counts.insert k 0
     else lines := lines.push (toString f)
+  if !r.costs.isEmpty then
+    lines := lines.push s!"Nested loops | {r.costs.size} path{if r.costs.size == 1 then "" else "s"} | conditional on linear trip counts"
+    for e in r.costs[:40] do lines := lines.push e.text
+    if r.costs.size > 40 then
+      lines := lines.push s!"{r.costs.size-40} more paths in JSON. Narrow roots with --ns."
   if let some c := r.compiled then lines := lines.push c.text
   if !r.kernel.isEmpty then
     let total := r.kernel.foldl (fun t s => t + s.rawHeartbeats) 0
     lines := lines.push s!"Kernel replay | {r.kernel.size} checked | {total} raw heartbeats | top 10 including nested proofs"
     for sample in r.kernelGroups[:10] do
       lines := lines.push s!"{sample.rawHeartbeats} raw | {sample.nanos / 1000} μs | {sample.members.size} term{if sample.members.size == 1 then "" else "s"} | {sample.decl}"
+    lines := lines.push "Kernel replay by module and proof head | top 10"
+    for c in r.kernelClusters[:10] do
+      lines := lines.push s!"{c.rawHeartbeats} raw | {c.moduleName} · {c.shape} | {c.terms} terms | peak {c.peak} in {c.hottest}"
   for err in r.errors do lines := lines.push s!"ERROR {err}"
   return String.intercalate "\n" lines.toList
 
@@ -102,6 +113,15 @@ def audit (scope : Scope) (mode := Mode.all) (limits : ProofHealth.Limits := {})
   let mut r : Report := { scope, limits }
   for m in scope.modules do
     if (env.getModuleIdx? m).isNone then throwError "module not imported: {m}"
+  let bodies := if mode == .proofs then #[] else (bodiesFor env scope).map fun entry =>
+    match IR.findEnvDecl env entry.name with
+    | some (decl@(.fdecl ..)) => decl
+    | _ => entry
+  let analysis := Cost.inspect bodies (IRFbip.find? env)
+  if mode != .proofs then
+    r := {r with costs := analysis.costs}
+    if mode == .algo then
+      r := {r with irBodies := analysis.roots.size}
   if mode == .compiled || opts.compiled then
     if scope.modules.isEmpty then throwError "compiled analysis requires module roots"
     let c := Compiled.inspect env scope.modules scope.accepts opts.follow
@@ -141,15 +161,12 @@ def audit (scope : Scope) (mode := Mode.all) (limits : ProofHealth.Limits := {})
       r := { r with definitions := r.definitions+1, findings := r.findings ++ AlgoPathology.findings index n }
   if mode == .all || mode == .fbip then
     let mut visited : NameSet := {}
-    for entry in bodiesFor env scope do
-      if visited.contains entry.name then continue
-      visited := visited.insert entry.name
-      let d := match IR.findEnvDecl env entry.name with
-        | some (decl@(.fdecl ..)) => decl
-        | _ => entry
+    for d in bodies do
+      if visited.contains d.name then continue
+      visited := visited.insert d.name
       if let .fdecl .. := d then
         try
-          let fs ← withCurrHeartbeats <| IRFbip.audit d
+          let fs ← withCurrHeartbeats <| IRFbip.audit d analysis.roots[d.name]?
           r := { r with irBodies := r.irBodies+1, findings := r.findings ++ fs }
         catch ex =>
           r := { r with errors := r.errors.push s!"IR {d.name}: {← ex.toMessageData.toString}" }
@@ -163,7 +180,10 @@ def audit (scope : Scope) (mode := Mode.all) (limits : ProofHealth.Limits := {})
     return f
   let kernel := r.kernel.qsort fun a b =>
     if a.rawHeartbeats == b.rawHeartbeats then Name.lt a.decl b.decl else a.rawHeartbeats > b.rawHeartbeats
-  return { r with findings := rank fs, errors := r.errors.qsort (· < ·), kernel, kernelGroups := KernelProfile.groups kernel }
+  return { r with
+    findings := rank fs, errors := r.errors.qsort (· < ·), kernel
+    kernelGroups := KernelProfile.groups kernel
+    kernelClusters := KernelProfile.clusters kernel }
 
 def namespaceName (s : String) : Name := (s.dropSuffix ".").toString.toName
 

@@ -1,6 +1,6 @@
 # Lean Audit Kit
 
-Find repeated list traversals in compiled Lean, measure the kernel cost of a theorem including its generated proofs, and check which source modules a build actually covers. The library and native CLI require only the pinned Lean toolchain. Version 0.2.0 is tested on Lean 4.36.0 and 4.37.0-rc2.
+Find nested traversals, retained references and short-lived allocations in compiled Lean. Measure kernel replay by theorem or proof shape and check which source modules a build covers. The library and native CLI require only the pinned Lean toolchain. Version 0.3.0 is tested on Lean 4.36.0 and 4.37.0-rc2.
 
 [Design, measured results and roadmap](DESIGN_AND_RESULTS.md) · [Original rule guide and baseline](REPORT.md)
 
@@ -35,13 +35,29 @@ audit=.lake/build/bin/lean-audit
 | `--only compiled` | Just the compiled evidence. Useful on large specializations. No severity gate. |
 | `--follow MyProject` | Enable compiled evidence and include already imported helpers under this **module** prefix. Roots stay restricted to named modules. |
 | `--ns Parser.` | Restrict reported roots by declaration prefix. Helpers can still contribute to a path. |
-| `--kernel` | Recheck each selected theorem. JSON includes individual `kernel` samples and `kernelGroups` ranked by raw heartbeats. Divide by 1,000 for Lean's user-facing units. |
+| `--kernel` | Recheck each selected theorem. JSON includes individual `kernel` samples, `kernelGroups` and `kernelClusters` ranked by raw heartbeats. Divide by 1,000 for Lean's user-facing units. |
 | `--json FILE` or `--json -` | Write the full report to a file alongside console text, or emit just JSON to stdout. |
 | `--fail-on P0` | Exit 3 on P0. P1 includes P0, and P2 includes all ranked findings. Without a gate findings leave the exit status unchanged. |
 
 Exit 0 means the analysis completed. Exit 1 indicates analysis errors. Exit 2 covers argument, import or I/O failures and empty selections. CI should check the exit status even if it also reads JSON.
 
-### Reading paths
+### Nested work and ownership in 0.3.0
+
+All executable-code views include `costs`. The analyzer follows available direct calls across imports, including compiler specializations, even without `--follow`. That flag controls the separate `compiled` evidence. Use a narrow declaration prefix to inspect one worker.
+
+```sh
+"$audit" --only algo --ns LeanSVM.Compiler.emitParallelLocMovesLoop LeanSVM.Compiler.CodeGen
+```
+
+The scheduler yields `emitParallelLocMovesLoop → findIdx? → any` with `inputs = [[1], [2], [2]]`. Its first argument controls the outer loop. Its second supplies both scans. If all three trip counts scale linearly in N, this suggests **O(N³)** work. The analysis finds the same shape in user-defined recursion without knowing any operation names. It also handles nested join points and work done while recursion unwinds.
+
+* Each `costs` entry includes a root, call path, degree, possible input slots per level and a `feedback` flag. A returned value flowing into the next iteration's guard may indicate a scan that resumes where it stopped. Check those paths for amortization. Fixed bounds, early exits, related input sizes and branching recursion can invalidate the degree estimate.
+* Text shows up to 40 paths. JSON includes all retained witnesses. Costs are review evidence and do not trigger severity gates. The typed `algo.*` rules remain available for source-level idioms and duplicate work.
+* `ir.sharing` identifies a nonpersistent increment by variable and function-local IR node. It follows ownership across jump parameters and requires agreement at merges. `Unique` describes a local reference in the model. External aliases and tagged values can change runtime behavior.
+* `ir.deforest` marks projection and release of a fresh aggregate in a loop. `ir.liveCapture` names still-live reference captures and reports visible storage or return of the closure. `ir.tailModuloCons` identifies a recursive result passed directly into a returned constructor. `ir.evalTactic` highlights direct tactic dispatch inside a loop.
+* `--kernel` ranks proof families and also clusters samples by module and proof head. Look for expensive clusters of `decide`, `refl`, equality transport or a shared lemma. These are two views of the same heartbeats. A proof head does not identify the reduction that consumed them.
+
+### Reading compiled argument paths
 
 `outer#3 → helper#2 → walk#2` means the third IR argument of `outer` flows unchanged to the second formal of `helper`, then to a formal that recurses on its list tail. Positions start at one and count erased arguments. A recursive continuation in `outer` takes that same value. Check branch feasibility and input sizes before assigning an asymptotic bound. In JSON each step includes the module that contributed the IR body. `retained` records require both original and updated values in a common constructor. The `rewrites` census separates direct callers from the smaller set of `corroborated` typed-to-IR changes.
 
@@ -72,4 +88,4 @@ Use `LeanAudit.audit` in `MetaM` with a `Scope`, optional `Mode`, `ProofHealth.L
 
 ### Reproducing the study
 
-`python3 benchmarks/run.py --dev ~/dev` expects the three source trees and warm artifacts described in the [study](DESIGN_AND_RESULTS.md). It uses the kit's own build and output directories, including a separate RC2 build, and updates `benchmarks/results/`. The exact v1 comparisons target the recorded snapshots. Different project revisions can change those results. Use `--fixtures` for a portable smoke test.
+`python3 benchmarks/run.py --dev ~/dev` expects the three source trees and warm artifacts described in the [study](DESIGN_AND_RESULTS.md). It uses the kit's own build and output directories, including a separate RC2 build, and updates `benchmarks/results/`. The driver compares coverage, proofs and original diagnostic sites (normalizing loop labels and closure categories) with the original snapshots. The synthetic controls have zero unexpected findings or cost paths on the cases checked by `lake test` and the compiled fixtures. Different project revisions can change those results. Use `--fixtures` for a portable smoke test.

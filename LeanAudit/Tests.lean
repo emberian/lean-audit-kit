@@ -28,6 +28,26 @@ def tail : Nat → Nat
   | 0 => 0
   | n+1 => tail n
 
+@[noinline] def unitWork : Nat → Nat
+  | 0 => 0
+  | n+1 => unitWork n + n
+
+@[noinline] def squareWork : Nat → Nat
+  | 0 => 0
+  | n+1 => unitWork n + squareWork n
+
+def unwindWork : Nat → Nat
+  | 0 => 0
+  | n+1 => unwindWork n + unitWork n
+
+def cubeWork : Nat → Nat
+  | 0 => 0
+  | n+1 => squareWork n + cubeWork n
+
+def fixedWork : Nat → Nat
+  | 0 => 0
+  | n+1 => unitWork 3 + fixedWork n
+
 def snoc (xs : List Nat) := xs ++ [1]
 def many (xs : List Nat) := xs ++ [1,2]
 def scan (xs : List Nat) := xs.any (· > 2)
@@ -229,6 +249,82 @@ private def checkPaths : MetaM Unit := do
   for b in #[keep t pack, keep x ret, call `push x pack] do
     unless (ev b).retained.isEmpty do throwError "unwitnessed sharing"
 
+open AuditSeeds in
+private def checkCosts : MetaM Unit := do
+  for (n,degree) in #[(``squareWork,2),(``unwindWork,2),(``cubeWork,3),(``search,2)] do
+    let r ← audit { only := some n } .algo
+    unless r.costs.any (·.degree == degree) do
+      throwError "expected degree {degree} in {n}, got {r.text}"
+  for n in #[``unitWork,``fixedWork,``linear,``outside,``tail] do
+    let r ← audit { only := some n } .algo
+    unless r.costs.isEmpty do throwError "unexpected cost in {n}: {r.text}"
+  let x : VarId := ⟨1⟩
+  let j : JoinPointId := ⟨1⟩
+  let k : JoinPointId := ⟨2⟩
+  let jump := FnBody.jmp j #[]
+  let inner := FnBody.jmp k #[]
+  let branch := fun a b => FnBody.case `Bool x .uint8 #[.ctor ⟨`Bool.true,1,0,0,0⟩ a,.default b]
+  let ret := FnBody.ret (.var x)
+  let nested := body `nested (.jdecl j #[] (branch (.jdecl k #[] (branch inner jump) inner) ret) jump)
+  let call := fun f b => FnBody.vdecl ⟨7⟩ .object (.fap f #[.var x]) b
+  let a := body `a (branch (call `b ret) ret)
+  let b := body `b (call `a ret)
+  let c := body `c (branch (call `a (call `c ret)) ret)
+  let exitOnly := body `exitOnly (branch (call `a ret) (call `exitOnly ret))
+  let boxed := body `a (.vdecl ⟨6⟩ .object (.box .uint64 ⟨5⟩) (call `b ret))
+  let mutualInfo := Cost.inspect #[boxed,b] (fun _ => none)
+  expect "mutual loop" (IRFbip.inspect boxed (info := mutualInfo.roots[`a]?)) ["ir.box"]
+  -- The first slot bounds the inner recursion. A dynamic second slot
+  -- alone must not make this fixed-size inner loop count.
+  let spin := Decl.fdecl `spin #[⟨x,false,.object⟩,⟨⟨2⟩,false,.object⟩] .object
+    (branch (.vdecl ⟨3⟩ .object (.fap `spin #[.var x,.var ⟨2⟩]) ret) ret) ⟨none,3,20⟩
+  let fixed := body `fixed (branch (.vdecl ⟨4⟩ .tagged (.lit (.num 3))
+    (.vdecl ⟨5⟩ .object (.fap `spin #[.var ⟨4⟩,.var x]) (call `fixed ret))) ret)
+  unless (Cost.analyze #[fixed,spin] (fun _ => none)).isEmpty do throwError "literal guard counted"
+  let resume := body `resume (call `a (.vdecl ⟨8⟩ .object (.proj 0 ⟨7⟩)
+    (.vdecl ⟨9⟩ .object (.fap `resume #[.var ⟨8⟩]) ret)))
+  let resumed := Cost.analyze #[a,b,resume] (fun _ => none)
+  unless resumed.size == 1 && resumed[0]!.feedback do throwError "missing result feedback"
+  let costs := Cost.analyze #[nested,a,b,c,exitOnly] (fun _ => none)
+  unless costs.map (·.decl) == #[`c,`nested] && costs.all (·.degree == 2) do
+    throwError "bad mutual or join costs {costs.map (·.text)}"
+
+private def checkOwnership : MetaM Unit := do
+  let x : VarId := ⟨1⟩
+  let y : VarId := ⟨2⟩
+  let z : VarId := ⟨3⟩
+  let j : JoinPointId := ⟨1⟩
+  let ci : CtorInfo := ⟨`Prod.mk,0,2,0,0⟩
+  let jump := FnBody.jmp j #[.var x]
+  let keep := FnBody.vdecl ⟨5⟩ .object (.ctor ci #[.var y,.var z]) (.ret (.var ⟨5⟩))
+  let update := FnBody.vdecl z .object (.fap `Array.push #[.erased,.var y,.var ⟨4⟩]) keep
+  let join := fun b => IRFbip.inspect (body `join (.jdecl j #[⟨y,false,.object⟩] update b))
+  let inc := fun b => FnBody.inc x 1 false false b
+  let split := fun a b => FnBody.case `Bool ⟨8⟩ .uint8 #[.ctor ⟨`Bool.true,1,0,0,0⟩ a,.default b]
+  let hit := join (inc (.vdecl ⟨6⟩ .uint8 (.lit (.num 0)) (split jump jump)))
+  expect "increment across branches and jump" hit ["ir.sharing"]
+  unless hit[0]!.detail.contains s!"inc {x}" && hit[0]!.detail.contains s!"receiver {y}" do
+    throwError "lost increment origin"
+  expect "mixed paths" (join (split (inc jump) jump)) []
+  expect "balanced" (join (inc (.dec x 1 false false jump))) []
+  expect "persistent" (join (.inc x 1 false true jump)) []
+  let again := FnBody.jmp j #[]
+  let loop := fun b => IRFbip.inspect (body `loop (.jdecl j #[] b again))
+  let alloc := fun k => FnBody.vdecl y .object (.ctor ci #[.var x,.var x]) k
+  let proj := fun k => FnBody.vdecl z .object (.proj 0 y) k
+  let dispatch := fun k => FnBody.vdecl y .object (.fap `Lean.Elab.Tactic.evalTactic #[.var x]) k
+  expect "repeated tactic" (loop (dispatch again)) ["ir.evalTactic"]
+  expect "single tactic" (ir (dispatch (.ret (.var y)))) []
+  expect "short lived" (loop (alloc (proj (.dec y 1 false false again)))) ["ir.deforest"]
+  expect "escapes" (loop (alloc (proj (.vdecl ⟨7⟩ .object (.fap `save #[.var y]) again)))) []
+  let capture := FnBody.vdecl y .object (.pap `f #[.var x]) keep
+  expect "one shot capture" (IRFbip.inspect (body `f capture)) []
+  let closure := loop (.vdecl y .object (.pap `f #[.var x])
+    (.vdecl z .object (.ctor ci #[.var y,.var x]) again))
+  expect "live capture" closure ["ir.liveCapture"]
+  unless closure[0]!.detail.contains "stored" do throwError "lost closure escape"
+  expect "tail modulo cons" (ir (.vdecl y .object (.fap `example #[.var x]) keep)) ["ir.tailModuloCons"]
+
 private def checkGraph : MetaM Unit := do
   let g : Graph.Imports := .ofList [(`Top,#[`L,`R,`Short]),(`L,#[`Base]),(`R,#[`Base]),
     (`Base,#[]),(`Short,#[]),(`Side,#[`Solo]),(`Solo,#[])]
@@ -249,14 +345,19 @@ private def checkKernel : MetaM Unit := do
   let s ← KernelProfile.measure env d
   unless s.rawHeartbeats > 0 && !(← getEnv).contains (d.name ++ `_leanAuditReplay) do
     throwError "replay missing or changed environment"
+  let some (.thmInfo refl) := env.find? ``AuditSeeds.kernel | throwError "missing refl"
+  unless (← KernelProfile.measure env refl).shape == "refl" do throwError "missed reflexivity"
   let mut failed := false
   try
     discard <| KernelProfile.measure env {d with value := mkConst `True.intro}
   catch _ => failed := true
   unless failed do throwError "kernel accepted invalid proof"
   let samples : Array KernelProfile.Sample := #[
-    ⟨`a,`M,5,10,#[`a.b,`a.b.c]⟩, ⟨`a.b,`M,7,10,#[`a.b.c]⟩,
-    ⟨`a.b.c,`M,11,10,#[]⟩, ⟨`a.unused,`M,13,10,#[]⟩]
+    ⟨`a,`M,5,10,#[`a.b,`a.b.c],"refl"⟩, ⟨`a.b,`M,7,10,#[`a.b.c],"refl"⟩,
+    ⟨`a.b.c,`M,11,10,#[],"decide"⟩, ⟨`a.unused,`M,13,10,#[],"decide"⟩]
+  let clusters := KernelProfile.clusters samples
+  unless clusters.size == 2 && clusters[0]!.rawHeartbeats == 24 && clusters[0]!.hottest == `a.unused &&
+      clusters[1]!.rawHeartbeats == 12 do throwError "replay clustering failed"
   let groups := KernelProfile.groups samples
   unless groups.size == 2 && groups[0]!.rawHeartbeats == 23 && groups[0]!.nanos == 30 do
     throwError "nested proof group duplicated or merged by name alone"
@@ -268,6 +369,8 @@ run_meta do
   checkCompiled
   checkIR
   checkPaths
+  checkCosts
+  checkOwnership
   checkGraph
   checkKernel
   logInfo "LeanAudit self-tests passed"

@@ -1,4 +1,5 @@
 """Run from anywhere with Python 3.10+. All outputs stay under the kit."""
+from collections import Counter
 import argparse
 import csv
 import io
@@ -60,6 +61,9 @@ def fixtures():
               [WORK], status=3)
     assert [f["rule"] for f in a["findings"]] == ["trust.custom"]
     assert len(a["kernel"]) == len(a["proofs"]) == 2
+    assert sum(c["terms"] for c in a["kernelClusters"]) == 2
+    assert any(c["decl"] == "Fixture.lookup" and c["degree"] == 2 and
+               c["path"][1] == "FixtureBase.contains" for c in a["costs"])
     c = a["compiled"]
     w, = c["rewrites"]
     assert "FixtureBase.before" in w["originalCallers"]
@@ -73,9 +77,42 @@ def fixtures():
     assert f["compiled"]["retained"][0]["calls"] == ["FixtureBase.push", "Array.push"]
     clean = audit(["--ns", "Fixture.consume", "--compiled", "--fail-on", "P0", "Fixture"], [WORK])
     assert not clean["errors"] and not clean["compiled"]["retained"]
+    assert not clean["costs"] and not clean["findings"]
     g = audit(["--graph", KIT, "LeanAudit", "--artifacts", KIT / ".lake/build/lib/lean"])
     assert not g["artifacts"]["drift"] and not g["artifacts"]["absent"]
     print("Compiled fixtures, graph and CI gate passed", flush=True)
+
+
+def check_baseline(old, current, label):
+    for key in ("definitions", "irBodies", "proofs", "errors", "leanVersion", "limits", "scope"):
+        assert current[key] == old[key], (label, key)
+
+    def sites(report):
+        for finding in report["findings"]:
+            rule, detail = finding["rule"], finding["detail"]
+            if rule == "ir.liveCapture":
+                rule = "ir.pap"
+                detail = detail.split(", live references")[0] + ")"
+            # The new CFG numbers loops independently of join-point names.
+            verb = {"ir.box": " boxes ", "ir.unbox": " unboxes ", "ir.pap": " creates "}.get(rule)
+            if verb:
+                detail = detail[detail.index(verb):]
+            yield finding["decl"], finding["severity"], rule, detail
+
+    expected, observed = Counter(sites(old)), Counter(sites(current))
+    assert not expected - observed, (label, expected - observed)
+    assert all(site[2] == "ir.sharing" for site in observed - expected), label
+
+
+def check_costs(summary):
+    assert any(c["decl"].endswith(".emitParallelLocMovesLoop") and c["inputs"] == [[1], [2], [2]]
+               for c in summary["optimizer"]["costs"])
+    assert any(c["decl"].endswith(".checkAllDecoded") and c["inputs"] == [[4], [3]]
+               and c["path"][-1].startswith("List.any.") for c in summary["live"]["costs"])
+    assert any(c["decl"].endswith(".verifyBuildBlocksLoop") and c["feedback"]
+               for c in summary["trjitt"]["costs"])
+    assert any(c["decl"].endswith(".runFuel") and c["path"][-1].endswith(".findExtRegionIdxGo")
+               for c in summary["trjitt"]["costs"])
 
 
 def snapshot(label, modules, paths, flags, base=KIT, repeats=1):
@@ -90,10 +127,11 @@ def snapshot(label, modules, paths, flags, base=KIT, repeats=1):
             assert len(r["kernel"]) == len(r["proofs"]) > 0
             total = sum(x["rawHeartbeats"] for x in r["kernel"])
             assert total == sum(x["rawHeartbeats"] for x in r["kernelGroups"])
+            assert total == sum(x["rawHeartbeats"] for x in r["kernelClusters"])
             totals.append(total)
         if label in ("live", "warm"):
             old = json.loads((KIT / "showcase" / (label + ".json")).read_text())
-            assert all(r[k] == v for k, v in old.items() if k not in ("kernel", "kernelGroups", "compiled")), label
+            check_baseline(old, r, label)
     (WORK / (label + ".json")).write_text(json.dumps(r))
     record = {k: r[k] for k in ("leanVersion", "definitions", "irBodies", "compiled", "errors")}
     record.update(modules=modules, flags=flags, theorems=len(r["proofs"]),
@@ -101,6 +139,8 @@ def snapshot(label, modules, paths, flags, base=KIT, repeats=1):
     terms = {p["decl"]: p["metrics"] for p in r["proofs"]}
     record["topTerms"] = [dict(s, metrics=terms[s["decl"]]) for s in r["kernel"][:10]]
     record["topGroups"] = r["kernelGroups"][:10]
+    record["topClusters"] = r["kernelClusters"][:10]
+    record["costs"] = r["costs"]
     print(label, elapsed, totals, flush=True)
     return record
 
@@ -189,6 +229,7 @@ def main():
         compile_module(tr, m, [WORK], base=RC)
     summary["trjitt"] = snapshot("trjitt", ["Trjitt.FastBitVec", "Trjitt.FastByteSlab",
         "Trjitt.SbpfSem", "Trjitt.Sbpf"], [WORK], ["--kernel", "--follow", "Trjitt"], RC, 3)
+    check_costs(summary)
     (OUT / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n")
     print("All live checks passed.")
 
