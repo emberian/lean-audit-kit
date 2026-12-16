@@ -1,0 +1,31 @@
+∀ (bytes : ByteArray) (x : Nat) (x_1 : LeanSVM.SBPF.V3Machine.V3MachineState),
+  LeanSVM.SBPF.V3Machine.v3MachineRun bytes x x_1 =
+    match x, x_1 with
+    | 0, vs => vs
+    | n.succ, vs =>
+      match LeanSVM.SBPF.V3Machine.v3MachineStep? bytes (LeanSVM.SBPF.V3Machine.v3MachineRun bytes n vs) with
+      | some vs' => vs'
+      | none => LeanSVM.SBPF.V3Machine.v3MachineRun bytes n vs
+def LeanSVM.SBPF.V3Machine.v3MachineRun (x_1 : @& obj) (x_2 : @& tobj) (x_3 : @& obj) : obj :=
+  let x_4 : tagged := 0;
+  let x_5 : u8 := Nat.decEq x_2 x_4;
+  case x_5 : u8 of
+  Bool.true →
+    inc x_3;
+    ret x_3
+  Bool.false →
+    let x_6 : tagged := 1;
+    let x_7 : tobj := Nat.sub x_2 x_6;
+    let x_8 : obj := LeanSVM.SBPF.V3Machine.v3MachineRun x_1 x_7 x_3;
+    dec x_7;
+    inc x_8;
+    let x_9 : tobj := LeanSVM.SBPF.V3Machine.v3MachineStep? x_1 x_8;
+    case x_9 : tobj of
+    Option.none →
+      ret x_8
+    Option.some →
+      dec x_8;
+      let x_10 : tobj := proj[0] x_9;
+      inc x_10;
+      dec x_9;
+      ret x_10

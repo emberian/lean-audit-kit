@@ -1,0 +1,61 @@
+Lean 4.36.0 | 107 definitions | 596 IR bodies | 15 theorems
+P0 0 | P1 18 | P2 62 | errors 0
+8 axiom-free | axiom union #[propext, Classical.choice, Quot.sound]
+P1 [algo.linearInLoop] LeanSVM.Compiler.allocateRegisters  ForIn.forIn → LeanSVM.Compiler.r5BlockForbid → Array.toList
+P1 [algo.linearInLoop] LeanSVM.Compiler.allocateRegisters  ForIn.forIn → LeanSVM.Compiler.r5BlockForbid → LeanSVM.Compiler.r5LiveBefore → Array.toList
+P1 [algo.linearInLoop] LeanSVM.Compiler.allocateRegisters  ForIn.forIn → LeanSVM.Compiler.r5Conflicts → Array.toList
+P1 [algo.linearInLoop] LeanSVM.Compiler.allocateRegisters  ForIn.forIn → LeanSVM.Compiler.r5Conflicts → List.any
+P1 [algo.linearInLoop] LeanSVM.SBPF.peepholeOptimize  ForIn.forIn → LeanSVM.SBPF.peepholePass → List.any
+P1 [algo.linearInLoop] LeanSVM.SBPF.peepholeOptimize  ForIn.forIn → LeanSVM.SBPF.peepholePass → List.contains
+P1 [algo.linearInLoop] LeanSVM.SBPF.peepholeOptimize  ForIn.forIn → LeanSVM.SBPF.peepholePass → List.find?
+P1 [algo.linearInLoop] _private.LeanSVM.Compiler.RegAlloc.0.LeanSVM.Compiler.r5BlockForbid  ForIn.forIn → LeanSVM.Compiler.r5LiveBefore → Array.toList
+P1 [algo.linearInLoop] _private.LeanSVM.Compiler.RegAlloc.0.LeanSVM.Compiler.r5Conflicts  ForIn.forIn → Array.toList
+P1 [algo.linearInLoop] _private.LeanSVM.Compiler.RegAlloc.0.LeanSVM.Compiler.r5Conflicts  ForIn.forIn → List.any
+P1 [algo.linearInLoop] _private.LeanSVM.SBPF.Peephole.0.LeanSVM.SBPF.peepholePass  ForIn.forIn → List.any
+P1 [algo.linearInLoop] _private.LeanSVM.SBPF.Peephole.0.LeanSVM.SBPF.peepholePass  ForIn.forIn → List.contains
+P1 [algo.linearInLoop] _private.LeanSVM.SBPF.Peephole.0.LeanSVM.SBPF.peepholePass  ForIn.forIn → List.find?
+P1 [ir.nonTail] Std.DHashMap.Internal.AssocList.foldrM._at_._private.LeanSVM.Compiler.RegAlloc.0.LeanSVM.Compiler.collectRematConsts.spec_3  self-call producing x_6 has a continuation
+P1 [ir.nonTail] Std.DHashMap.Internal.AssocList.foldrM._at_._private.LeanSVM.Compiler.RegAlloc.0.LeanSVM.Compiler.computeIntervals.spec_14  self-call producing x_5 has a continuation
+P1 [ir.nonTail] Std.DHashMap.Internal.AssocList.foldrM._at_._private.LeanSVM.Compiler.RegAlloc.0.LeanSVM.Compiler.computeIntervals.spec_29  self-call producing x_6 has a continuation
+P1 [ir.nonTail] Std.DHashMap.Internal.AssocList.replace._at_.Std.DHashMap.Internal.Raw₀.insert._at_.LeanSVM.Compiler.orderBlocksRPO.spec_0.spec_2._redArg  self-call producing x_10 has a continuation
+P1 [ir.nonTail] _private.Init.Data.Array.QSort.Basic.0.Array.qsort.sort._at_._private.LeanSVM.Compiler.RegAlloc.0.LeanSVM.Compiler.computeIntervals.spec_28._redArg  self-call producing x_11 has a continuation
+P2 [ir.box] List.forIn'.loop._at_.LeanSVM.Compiler.allocateRegisters.spec_4._redArg  block_1 boxes x_10 into x_13
+P2 [ir.box] List.forIn'.loop._at_._private.LeanSVM.Compiler.RegAlloc.0.LeanSVM.Compiler.computeIntervals.spec_13._redArg  block_1 boxes x_16 into x_20
+P2 [ir.box] List.forIn'.loop._at_._private.LeanSVM.Compiler.RegAlloc.0.LeanSVM.Compiler.computeIntervals.spec_17._redArg  block_1 boxes x_15 into x_18
+P2 [ir.box] _private.Init.Data.Array.Basic.0.Array.forIn'Unsafe.loop._at_.LeanSVM.Compiler.orderBlocksRPO.spec_7  self-tail loop boxes x_12 into x_13
+P2 [ir.box] _private.Init.Data.Array.Basic.0.Array.forIn'Unsafe.loop._at_._private.Init.Data.Array.Basic.0.Array.forIn'Unsafe.loop._at_._private.LeanSVM.Compiler.RegAlloc.0.LeanSVM.Compiler.runLinearScan.spec_9.spec_10  block_13 boxes x_43 into x_70 (+2 other sites)
+P2 [ir.box] _private.Init.Data.Array.Basic.0.Array.forIn'Unsafe.loop._at_._private.LeanSVM.Compiler.RegAlloc.0.LeanSVM.Compiler.collectRematConsts.spec_1  block_3 boxes x_17 into x_18
+P2 [ir.box] _private.Init.Data.Array.Basic.0.Array.forIn'Unsafe.loop._at_._private.LeanSVM.Compiler.RegAlloc.0.LeanSVM.Compiler.computeIntervals.spec_35  block_2 boxes x_35 into x_36
+P2 [ir.box] _private.Init.Data.Array.Basic.0.Array.forIn'Unsafe.loop._at_._private.LeanSVM.Compiler.RegAlloc.0.LeanSVM.Compiler.computeValidatorLiveOut.spec_6  block_2 boxes x_9 into x_18
+P2 [ir.box] _private.Init.Data.Array.Basic.0.Array.forIn'Unsafe.loop._at_._private.LeanSVM.SBPF.Peephole.0.LeanSVM.SBPF.bbValueTrackPass.spec_4  block_16 boxes x_159 into x_171 (+12 other sites)
+P2 [ir.box] _private.Init.Data.Array.Basic.0.Array.forIn'Unsafe.loop._at_._private.LeanSVM.SBPF.Peephole.0.LeanSVM.SBPF.peepholePass.spec_7  block_2 boxes x_10 into x_23
+P2 [ir.box] _private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_._private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_.LeanSVM.Compiler.allocateRegisters.spec_5.spec_5._redArg  block_3 boxes x_31 into x_32
+P2 [ir.box] _private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_._private.LeanSVM.Compiler.RegAlloc.0.LeanSVM.Compiler.computeIntervals.spec_31._redArg  self-tail loop boxes x_14 into x_18
+P2 [ir.box] _private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_._private.LeanSVM.Compiler.RegAlloc.0.LeanSVM.Compiler.computeIntervals.spec_33._redArg  self-tail loop boxes x_9 into x_12
+P2 [ir.box] _private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_._private.LeanSVM.SBPF.Peephole.0.LeanSVM.SBPF.peepholePass.spec_2._redArg  block_2 boxes x_33 into x_42
+P2 [ir.box] _private.Init.While.0.repeatM.erased._at_.LeanSVM.Compiler.orderBlocksRPO.spec_8._redArg  block_2 boxes x_13 into x_14 (+1 other sites)
+P2 [ir.box] _private.Init.While.0.repeatM.erased._at_._private.LeanSVM.Compiler.RegAlloc.0.LeanSVM.Compiler.computeIntervals.spec_19._redArg  block_6 boxes x_29 into x_30
+P2 [ir.box] _private.Init.While.0.repeatM.erased._at_._private.LeanSVM.Compiler.RegAlloc.0.LeanSVM.Compiler.computeValidatorLiveOut.spec_9._redArg  block_6 boxes x_28 into x_30
+P2 [ir.box] _private.Init.While.0.repeatM.erased._at_._private.LeanSVM.SBPF.Peephole.0.LeanSVM.SBPF.peepholePass.spec_5._redArg  block_11 boxes x_26 into x_43 (+2 other sites)
+P2 [ir.pap] _private.Init.While.0.repeatM.erased._at_._private.LeanSVM.SBPF.Peephole.0.LeanSVM.SBPF.peepholePass.spec_8._redArg  block_2 creates x_18 := pap _private.Init.While.0.repeatM.erased._at_._private.LeanSVM.SBPF.Peephole.0.LeanSVM.SBPF.peepholePass.spec_8._redArg._lam_0._boxed (local captures)
+P2 [ir.reuse] _private.Init.While.0.repeatM.erased._at_._private.LeanSVM.SBPF.Peephole.0.LeanSVM.SBPF.peepholePass.spec_5._redArg._lam_0  dec x_1 (LeanSVM.SBPF.Insn.alu32Reg) then x_480 := LeanSVM.SBPF.Insn.alu32Reg, layout (0, 0, 3)
+P2 [ir.reuse] _private.Init.While.0.repeatM.erased._at_._private.LeanSVM.SBPF.Peephole.0.LeanSVM.SBPF.peepholePass.spec_5._redArg._lam_0  dec x_1 (LeanSVM.SBPF.Insn.alu32Reg) then x_503 := LeanSVM.SBPF.Insn.alu32Reg, layout (0, 0, 3)
+P2 [ir.reuse] _private.Init.While.0.repeatM.erased._at_._private.LeanSVM.SBPF.Peephole.0.LeanSVM.SBPF.peepholePass.spec_5._redArg._lam_0  dec x_1 (LeanSVM.SBPF.Insn.alu64Imm) then x_163 := LeanSVM.SBPF.Insn.alu64Imm, layout (0, 0, 6)
+P2 [ir.reuse] _private.Init.While.0.repeatM.erased._at_._private.LeanSVM.SBPF.Peephole.0.LeanSVM.SBPF.peepholePass.spec_5._redArg._lam_0  dec x_1 (LeanSVM.SBPF.Insn.alu64Reg) then x_356 := LeanSVM.SBPF.Insn.alu64Reg, layout (0, 0, 3)
+P2 [ir.reuse] _private.Init.While.0.repeatM.erased._at_._private.LeanSVM.SBPF.Peephole.0.LeanSVM.SBPF.peepholePass.spec_5._redArg._lam_0  dec x_1 (LeanSVM.SBPF.Insn.ja) then x_269 := ForInStep.yield, layout (1, 0, 0)
+P2 [ir.reuse] _private.Init.While.0.repeatM.erased._at_._private.LeanSVM.SBPF.Peephole.0.LeanSVM.SBPF.peepholePass.spec_5._redArg._lam_0  dec x_1 (LeanSVM.SBPF.Insn.ja) then x_65 := ForInStep.yield, layout (1, 0, 0)
+P2 [ir.unbox] Std.DHashMap.Internal.AssocList.foldlM._at_.LeanSVM.Compiler.allocateRegisters.spec_0  self-tail loop unboxes x_4 into x_7
+P2 [ir.unbox] _private.Init.Data.Array.Basic.0.Array.anyMUnsafe.any._at_.Array.contains._at_._private.LeanSVM.Compiler.RegAlloc.0.LeanSVM.Compiler.runLinearScan.spec_2.spec_2  self-tail loop unboxes x_6 into x_7
+P2 [ir.unbox] _private.Init.Data.Array.Basic.0.Array.anyMUnsafe.any._at_._private.LeanSVM.Compiler.RegAlloc.0.LeanSVM.Compiler.runLinearScan.spec_0  self-tail loop unboxes x_7 into x_8
+P2 [ir.unbox] _private.Init.Data.Array.Basic.0.Array.foldlMUnsafe.fold._at_._private.LeanSVM.Compiler.RegAlloc.0.LeanSVM.Compiler.runLinearScan.spec_6  self-tail loop unboxes x_11 into x_12
+P2 [ir.unbox] _private.Init.Data.Array.Basic.0.Array.foldlMUnsafe.fold._at_._private.LeanSVM.Compiler.RegAlloc.0.LeanSVM.Compiler.runLinearScan.spec_7  self-tail loop unboxes x_10 into x_12
+P2 [ir.unbox] _private.Init.Data.Array.Basic.0.Array.forIn'Unsafe.loop._at_._private.Init.Data.Array.Basic.0.Array.forIn'Unsafe.loop._at_._private.LeanSVM.Compiler.RegAlloc.0.LeanSVM.Compiler.runLinearScan.spec_9.spec_10  block_14 unboxes x_65 into x_74 (+3 other sites)
+P2 [ir.unbox] _private.Init.Data.Array.Basic.0.Array.forIn'Unsafe.loop._at_._private.LeanSVM.Compiler.RegAlloc.0.LeanSVM.Compiler.runLinearScan.spec_3  self-tail loop unboxes x_8 into x_15
+P2 [ir.unbox] _private.Init.Data.Array.Basic.0.Array.mapMUnsafe.map._at_._private.LeanSVM.SBPF.Peephole.0.LeanSVM.SBPF.bbValueTrackPass.spec_3  self-tail loop unboxes x_15 into x_16
+P2 [ir.unbox] _private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_.LeanSVM.SBPF.peepholeOptimize.spec_0._redArg  self-tail loop unboxes x_12 into x_16 (+1 other sites)
+P2 [ir.unbox] _private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_._private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_.LeanSVM.Compiler.allocateRegisters.spec_5.spec_5._redArg  block_4 unboxes x_35 into x_36
+P2 [ir.unbox] _private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_._private.LeanSVM.Compiler.RegAlloc.0.LeanSVM.Compiler.runLinearScan.spec_4._redArg  block_4 unboxes x_16 into x_30
+P2 [ir.unbox] _private.Init.While.0.repeatM.erased._at_.LeanSVM.Compiler.orderBlocksRPO.spec_8._redArg  block_4 unboxes x_20 into x_24
+P2 [ir.unbox] _private.Init.While.0.repeatM.erased._at_._private.LeanSVM.Compiler.RegAlloc.0.LeanSVM.Compiler.computeIntervals.spec_19._redArg  self-tail loop unboxes x_7 into x_8
+P2 [ir.unbox] _private.Init.While.0.repeatM.erased._at_._private.LeanSVM.Compiler.RegAlloc.0.LeanSVM.Compiler.computeValidatorLiveOut.spec_9._redArg  self-tail loop unboxes x_6 into x_7
+P2 [ir.unbox] _private.Init.While.0.repeatM.erased._at_._private.LeanSVM.SBPF.Peephole.0.LeanSVM.SBPF.peepholePass.spec_5._redArg  block_5 unboxes x_16 into x_57 (+1 other sites)

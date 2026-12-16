@@ -1,0 +1,285 @@
+import LeanAudit
+
+open Lean Meta LeanAudit
+
+/- Run with lake env lean LeanAudit/Tests.lean. The fixtures stay out of the
+library import graph, including the deliberately untrusted declarations. -/
+namespace AuditSeeds
+
+def duplicate : Nat → Nat
+  | 0 => 0
+  | n+1 => match duplicate n with
+    | 0 => duplicate n
+    | m => m+1
+
+def alternatives (b : Bool) : Nat → Nat
+  | 0 => 0
+  | n+1 => if b then alternatives b n else alternatives b n + 1
+
+def different (b : Bool) : Nat → Nat
+  | 0 => 0
+  | n+1 => different b n + different (!b) n
+
+def once : Nat → Nat
+  | 0 => 0
+  | n+1 => let x := once n; x+x
+
+def tail : Nat → Nat
+  | 0 => 0
+  | n+1 => tail n
+
+def snoc (xs : List Nat) := xs ++ [1]
+def many (xs : List Nat) := xs ++ [1,2]
+def scan (xs : List Nat) := xs.any (· > 2)
+def helper (xs : List Nat) := scan xs
+def search (xs : List Nat) : Nat → Bool
+  | 0 => false
+  | n+1 => if helper xs then true else search xs n
+def recursiveAppend (xs : List Nat) : Nat → List Nat
+  | 0 => []
+  | n+1 => List.append xs (recursiveAppend xs n)
+def folded (xs : List Nat) := xs.foldl (fun acc x => acc ++ [x]) ([] : List Nat)
+def bytes (xs : List ByteArray) := xs.foldl (fun acc x => acc ++ x) ByteArray.empty
+def convert (xs : Array (Array Nat)) := xs.foldl (fun n x => n+x.toList.length) 0
+def lookups (xs : List Nat) : Nat := Id.run do
+  let find := fun x => xs.find? (· == x)
+  let mut r := 0
+  for x in xs do
+    if xs.contains x && xs.elem x && (find x).isSome then r := r+1
+  return r
+def outside (xs : List Nat) := xs.foldl (· + ·) (if xs.contains 1 then 1 else 0)
+def linear (xs : List Nat) := xs.foldl (· + ·) 0
+
+structure Row where
+  a : Nat
+  b : Nat
+def keepRow (x : Row) (n : Nat) := ({x with b := n}, x)
+def editRow (x : Row) (n : Nat) := {x with b := n}
+def preserve (xs : Array Nat) (x : Nat) := (xs.push x, xs)
+def own (xs : Array Nat) (x : Nat) := xs.push x
+def keepBytes (xs : ByteArray) (x : UInt8) := (xs.push x, xs)
+def keepMap (m : Std.HashMap Nat Nat) (x : Nat) := (m.insert x x, m)
+def keepSet (xs : Array Nat) (n : Nat) (h : n < xs.size) := (xs.set n n h, xs)
+def ownSet (xs : Array Nat) (n : Nat) (h : n < xs.size) := xs.set n n h
+
+theorem identity (P : Prop) : P → P := fun h => h
+theorem higher (P Q : Prop) : (P → Q) → (P → Q) := fun h => h
+theorem impossible (P : Prop) (h : False) : P := False.elim h
+theorem unused (_h : True) : 0 = 0 := rfl
+theorem good (P Q : Prop) (h : P ∧ Q) : Q := h.2
+theorem inst [Nonempty Nat] : True := True.intro
+theorem kernel : 2+2 = 4 := rfl
+theorem nativeSeed : (List.range 4).length = 4 := by native_decide
+axiom seedAxiom : True
+theorem indirect : True := seedAxiom
+theorem usesCustom : True := indirect
+#guard_msgs (drop warning) in
+theorem hole : True := sorryAx True false
+theorem allow (a b : Prop) (h : a ↔ b) : a = b := propext h
+
+end AuditSeeds
+
+namespace LeanAudit.Tests
+
+private def expect (label : String) (fs : Findings) (rules : List String) : MetaM Unit := do
+  let got := fs.toList.map (·.rule)
+  unless got.mergeSort == rules.mergeSort do
+    throwError "{label}: expected {rules}, got {got}\n{render fs}"
+
+private def check (mode : Mode) (n : Name) (rules : List String) : MetaM Report := do
+  let r ← audit { only := some n } mode
+  unless r.errors.isEmpty && r.definitions + r.irBodies + r.proofs.size > 0 do
+    throwError "{n}: missing coverage or errors {r.errors}"
+  expect (toString n) r.findings rules
+  return r
+
+open AuditSeeds in
+private def checkAlgo : MetaM Unit := do
+  let dup ← check .algo ``duplicate ["algo.duplicate"]
+  unless dup.findings[0]!.severity == .P2 do throwError "IR sharing not accounted for"
+  for n in #[``alternatives, ``different, ``once, ``tail, ``many, ``scan, ``outside, ``linear] do
+    discard <| check .algo n []
+  discard <| check .algo ``List.any []
+  discard <| check .algo ``snoc ["algo.snoc"]
+  let loop := "algo.linearInLoop"
+  for (n, op) in #[(``search, "AuditSeeds.helper → AuditSeeds.scan → List.any"),
+                   (``recursiveAppend, "List.append"), (``bytes, "ByteArray.append"),
+                   (``convert, "Array.toList")] do
+    let r ← check .algo n [loop]
+    unless r.findings[0]!.detail.contains op do throwError "{n}: missing {op}"
+  discard <| check .algo ``folded [loop, "algo.snoc"]
+  let r ← check .algo ``lookups [loop, loop, loop]
+  for op in ["List.contains", "List.elem", "List.find?"] do
+    unless r.findings.any (·.detail.contains op) do throwError "missing {op}"
+
+open AuditSeeds in
+private def checkProofs : MetaM Unit := do
+  for n in #[``good, ``inst, ``kernel] do discard <| check .proofs n []
+  for (n, rule) in #[(``identity, "spec.identity"), (``higher, "spec.identity"), (``impossible, "spec.false"),
+      (``unused, "spec.unused"), (``nativeSeed, "trust.native"), (``hole, "trust.sorry")] do
+    discard <| check .proofs n [rule]
+  let custom ← check .proofs ``usesCustom ["trust.custom"]
+  unless custom.proofs[0]!.axioms == #[``seedAxiom] do throwError "inexact transitive dependencies"
+  let ok ← check .proofs ``allow []
+  unless ok.proofs[0]!.axioms == #[`propext] do throwError "missing allowed axiom"
+  expect "allowed" (ProofHealth.trust `test #[`propext, `Classical.choice, `Quot.sound]) []
+  expect "old native" (ProofHealth.trust `test #[`Lean.ofReduceBool]) ["trust.native"]
+  -- Build a valid shared proof of a nested conjunction. Each iteration
+  -- duplicates both the proposition and its proof in the unshared tree.
+  let mut ty := mkConst `True
+  let mut p := mkConst `True.intro
+  for _ in [:20] do
+    p := mkApp4 (mkConst `And.intro) ty ty p p
+    ty := mkApp2 (mkConst `And) ty ty
+  unless (← inferType p) == ty do throwError "invalid conjunction proof"
+  let m := ProofHealth.measure p 50000
+  unless m.capped && m.tree == 50000 && m.dag < 200 do throwError "bad DAG/tree counts"
+  expect "duplication" (ProofHealth.footprint `test m) ["proof.duplication"]
+  let tiny := ProofHealth.measure (mkApp (mkConst `id) (mkConst `id)) 3
+  unless tiny == ⟨2,3,false⟩ do throwError "sharing or cap boundary incorrect"
+  expect "small" (ProofHealth.footprint `test tiny) []
+  let mut chain := mkConst `Nat.zero
+  for _ in [:10000] do chain := mkApp (mkConst `Nat.succ) chain
+  let refl := mkApp2 (mkConst `Eq.refl [.succ .zero]) (mkConst `Nat) chain
+  expect "default large" (ProofHealth.footprint `test (ProofHealth.measure refl)) ["proof.large"]
+  let big ← audit { only := some ``good } .proofs { largeDag := 5 }
+  expect "large" big.findings ["proof.large"]
+
+open AuditSeeds in
+private def checkCompiled : MetaM Unit := do
+  for n in #[``preserve, ``keepRow, ``keepBytes, ``keepMap, ``keepSet] do
+    discard <| check .fbip n ["ir.sharing"]
+  for n in #[``own, ``ownSet, ``editRow, ``tail] do discard <| check .fbip n []
+  discard <| check .fbip ``duplicate ["ir.nonTail"]
+
+open Lean.IR
+
+private def ir (b : FnBody) (ls : IRFbip.Layouts := {}) : Findings :=
+  IRFbip.inspect (.fdecl `example #[] .object b ⟨none, 3, 20⟩) ls
+
+private def checkIR : MetaM Unit := do
+  let ci : CtorInfo := ⟨`Prod.mk, 0, 2, 0, 0⟩
+  let x : VarId := ⟨1⟩
+  let y : VarId := ⟨2⟩
+  let z : VarId := ⟨3⟩
+  let ls : IRFbip.Layouts := ({} : IRFbip.Layouts).insert x ci
+  let args := #[Arg.var ⟨4⟩, Arg.var ⟨5⟩]
+  let alloc := FnBody.vdecl y .object (.ctor ci args) (.ret (.var y))
+  let miss := FnBody.dec x 1 false false alloc
+  expect "parameter" (ir miss ls) ["ir.reuse"]
+  expect "binding" (ir (.vdecl x .object (.ctor ci args) miss)) ["ir.reuse"]
+  expect "unknown" (ir miss) []
+  expect "incompatible" (ir miss (ls.insert x { ci with ssize := 1 })) []
+  expect "reset/reuse" (ir (.vdecl z .object (.reset 2 x)
+    (.vdecl y .object (.reuse z ci false args) (.ret (.var y)))) ls) []
+  expect "siblings" (ir (.case `Bool z .uint8 #[
+    .ctor ⟨`Bool.true,1,0,0,0⟩ (.dec x 1 false false (.ret .erased)), .default alloc]) ls) []
+  let j : JoinPointId := ⟨1⟩
+  let jump := FnBody.jmp j #[]
+  let churn := fun k => FnBody.vdecl x .object (.pap `Nat.add #[.var ⟨5⟩])
+    (.vdecl y .object (.box .uint64 ⟨4⟩) (.vdecl z .uint64 (.unbox y) k))
+  let hits := ["ir.pap", "ir.box", "ir.unbox"]
+  let cyclic := ir (.jdecl j #[] (churn jump) jump)
+  expect "cycle" cyclic hits
+  unless cyclic.any (·.detail.contains "loop-invariant") do throwError "lost invariant"
+  expect "one-shot" (ir (.jdecl j #[] (churn (.ret (.var y))) jump)) []
+  expect "preheader" (ir (.jdecl j #[] jump (churn jump))) []
+  expect "exit" (ir (.jdecl j #[] (.case `Bool ⟨7⟩ .uint8 #[
+    .ctor ⟨`Bool.true,1,0,0,0⟩ jump, .default (churn (.ret (.var y)))]) jump)) []
+  expect "two blocks" (ir (.jdecl j #[] (.jdecl ⟨2⟩ #[] (churn jump) (.jmp ⟨2⟩ #[])) jump)) hits
+  let tailCall := FnBody.vdecl ⟨9⟩ .object (.fap `example args) (.ret (.var ⟨9⟩))
+  expect "tail" (ir tailCall) []
+  expect "tail loop" (ir (churn tailCall)) hits
+
+
+private def body (fn : Name) (b : FnBody) : Decl :=
+  .fdecl fn #[⟨⟨1⟩, false, .object⟩] .object b ⟨none, 3, 20⟩
+
+private def checkPaths : MetaM Unit := do
+  let x : VarId := ⟨1⟩
+  let t : VarId := ⟨2⟩
+  let ret := FnBody.ret (.var t)
+  let call := fun n y k => FnBody.vdecl ⟨3⟩ .object (.fap n #[.var y]) k
+  let branches := fun b c => FnBody.case `List x .object #[
+    .ctor ⟨`List.cons, 1, 2, 0, 0⟩ b, .default c]
+  let scan := body `walk (branches (.vdecl t .object (.proj 1 x) (call `walk t ret)) ret)
+  let via := fun k => body `via (.jdecl ⟨1⟩ #[] (call `walk x ret) k)
+  let jump := FnBody.jmp ⟨1⟩ #[]
+  let loop := call `outer x ret
+  let hot := call `via x loop
+  let inspect := fun b k =>
+    Compiled.analyze #[(`Base,scan),(`Mid,via k),(`Main,body `outer b)] (· == `outer)
+  let good := inspect hot jump
+  unless good.rescans.size == 1 && good.rescans[0]!.unchangedOnAllDirectSelfCalls &&
+      good.rescans[0]!.path.map (·.owner) == #[`Main,`Mid,`Base] do
+    throwError "missing cross-module scan through captured join parameter"
+  let mixed := inspect (branches hot (call `outer t ret)) jump
+  unless mixed.rescans.size == 1 && !mixed.rescans[0]!.unchangedOnAllDirectSelfCalls do
+    throwError "failed to distinguish path-local stability"
+  for r in #[inspect hot ret, inspect (branches (call `via x ret) loop) jump,
+        inspect (call `via x (call `outer t ret)) jump, inspect (call `via t loop) jump] do
+    unless r.rescans.isEmpty do throwError "infeasible or changing scan: {r.text}"
+  let wrapper := body `push (.vdecl t .object (.fap `Array.push #[.erased,.var x,.var ⟨4⟩]) ret)
+  let pack := FnBody.vdecl ⟨5⟩ .object (.ctor ⟨`Prod.mk,0,2,0,0⟩ #[.var x,.var ⟨3⟩]) (.ret (.var ⟨5⟩))
+  let keep := fun a k => FnBody.inc a 1 false false (call `push x k)
+  let ev := fun b => Compiled.analyze #[(`Base,wrapper),(`Main,body `caller b)] (· == `caller)
+  let pos := ev (keep x pack)
+  unless pos.retained.size == 1 && pos.retained[0]!.calls == #[`push,`Array.push] do
+    throwError "missing retained receiver through wrapper"
+  for b in #[keep t pack, keep x ret, call `push x pack] do
+    unless (ev b).retained.isEmpty do throwError "unwitnessed sharing"
+
+private def checkGraph : MetaM Unit := do
+  let g : Graph.Imports := .ofList [(`Top,#[`L,`R,`Short]),(`L,#[`Base]),(`R,#[`Base]),
+    (`Base,#[]),(`Short,#[]),(`Side,#[`Solo]),(`Solo,#[])]
+  let .ok s := Graph.analyze g #[`Top] | throwError "diamond rejected"
+  unless s.nodes.size == 5 && s.nodes[0]!.name == `Base && s.nodes[0]!.dependents == 3 &&
+      s.nodes.any (fun n => n.name == `Short && n.slack == 1) &&
+      s.longestChain.size == 3 && s.outsideTips == #[`Side] && s.outside.size == 2 do
+    throwError "bad critical path, slack or diamond double count"
+  let .ok two := Graph.analyze (g.insert `Side #[`Solo,`Absent]) #[`Top,`Side]
+    | throwError "multiple entries rejected"
+  unless two.missing == #[`Absent] && two.outside.isEmpty do throwError "lost missing import"
+  if let .ok _ := Graph.analyze (g.insert `Base #[`Top]) #[`Top] then throwError "cycle accepted"
+  if let .ok _ := Graph.analyze g #[`Absent] then throwError "unknown root accepted"
+
+private def checkKernel : MetaM Unit := do
+  let env ← getEnv
+  let some (.thmInfo d) := env.find? ``AuditSeeds.good | throwError "missing seed"
+  let s ← KernelProfile.measure env d
+  unless s.rawHeartbeats > 0 && !(← getEnv).contains (d.name ++ `_leanAuditReplay) do
+    throwError "replay missing or changed environment"
+  let mut failed := false
+  try
+    discard <| KernelProfile.measure env {d with value := mkConst `True.intro}
+  catch _ => failed := true
+  unless failed do throwError "kernel accepted invalid proof"
+  let samples : Array KernelProfile.Sample := #[
+    ⟨`a,`M,5,10,#[`a.b,`a.b.c]⟩, ⟨`a.b,`M,7,10,#[`a.b.c]⟩,
+    ⟨`a.b.c,`M,11,10,#[]⟩, ⟨`a.unused,`M,13,10,#[]⟩]
+  let groups := KernelProfile.groups samples
+  unless groups.size == 2 && groups[0]!.rawHeartbeats == 23 && groups[0]!.nanos == 30 do
+    throwError "nested proof group duplicated or merged by name alone"
+
+set_option maxHeartbeats 2000000 in
+run_meta do
+  checkAlgo
+  checkProofs
+  checkCompiled
+  checkIR
+  checkPaths
+  checkGraph
+  checkKernel
+  logInfo "LeanAudit self-tests passed"
+
+end LeanAudit.Tests
+
+-- Exercise resolution, command elaboration and rendering on local declarations.
+#guard_msgs (drop info) in
+#audit_fbip AuditSeeds.preserve
+#guard_msgs (drop info) in
+#audit_algo AuditSeeds.duplicate
+#guard_msgs (drop info) in
+#audit_proofs AuditSeeds.good
+#guard_msgs (drop info) in
+#audit_ns "AuditSeeds.own"

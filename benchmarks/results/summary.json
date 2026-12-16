@@ -1,0 +1,1787 @@
+{
+  "graphs": [
+    {
+      "artifacts": {
+        "drift": [
+          {
+            "artifactOnlyImports": [],
+            "name": "LeanSVM.Compiler.CertifiedEndToEnd",
+            "sourceOnlyImports": [
+              "LeanSVM.Compiler.LowerTraceSelfTest"
+            ]
+          },
+          {
+            "artifactOnlyImports": [],
+            "name": "LeanSVM.Compiler.CodeGen",
+            "sourceOnlyImports": [
+              "LeanSVM.SBPF.LongBranch"
+            ]
+          },
+          {
+            "artifactOnlyImports": [],
+            "name": "LeanSVM.Compiler.Driver",
+            "sourceOnlyImports": [
+              "LeanSVM.SBPF.LongBranch"
+            ]
+          },
+          {
+            "artifactOnlyImports": [
+              "LeanSVM.Compiler.LowerEndToEnd",
+              "LeanSVM.Compiler.LowerScratchCore"
+            ],
+            "name": "LeanSVM.Compiler.LowerABIEndToEnd",
+            "sourceOnlyImports": [
+              "LeanSVM.Compiler.LowerABIInline",
+              "LeanSVM.Compiler.LowerCursorABILift",
+              "LeanSVM.Compiler.LowerCursorCore",
+              "LeanSVM.Compiler.LowerCursorDisplaced",
+              "LeanSVM.Compiler.LowerCursorDisplacedBranched",
+              "LeanSVM.Compiler.LowerCursorHeader",
+              "LeanSVM.Compiler.LowerNarrowMask",
+              "LeanSVM.Compiler.LowerScalarJoin",
+              "LeanSVM.Compiler.LowerTailWrapper"
+            ]
+          },
+          {
+            "artifactOnlyImports": [
+              "LeanSVM.Compiler.LowerLayout"
+            ],
+            "name": "LeanSVM.Compiler.LowerControl",
+            "sourceOnlyImports": [
+              "LeanSVM.Compiler.LowerBoolMaterialize"
+            ]
+          },
+          {
+            "artifactOnlyImports": [],
+            "name": "LeanSVM.Compiler.LowerEndToEnd",
+            "sourceOnlyImports": [
+              "LeanSVM.Compiler.LowerFoldedBoolArm"
+            ]
+          },
+          {
+            "artifactOnlyImports": [],
+            "name": "LeanSVM.Compiler.LowerReturn",
+            "sourceOnlyImports": [
+              "LeanSVM.Compiler.LowerRegFacts"
+            ]
+          },
+          {
+            "artifactOnlyImports": [
+              "LeanSVM.Compiler.LowerValue"
+            ],
+            "name": "LeanSVM.Compiler.LowerScalar",
+            "sourceOnlyImports": [
+              "LeanSVM.Compiler.LowerWidenZeroStep"
+            ]
+          },
+          {
+            "artifactOnlyImports": [
+              "LeanSVM.Compiler.LowerScratchObs"
+            ],
+            "name": "LeanSVM.Compiler.LowerStackAlloc",
+            "sourceOnlyImports": [
+              "LeanSVM.Compiler.LowerScratchCore",
+              "LeanSVM.Compiler.LowerSyscallFraming"
+            ]
+          },
+          {
+            "artifactOnlyImports": [
+              "LeanSVM.Compiler.LowerScratchObs"
+            ],
+            "name": "LeanSVM.Compiler.LowerSyscallFraming",
+            "sourceOnlyImports": [
+              "LeanSVM.Compiler.LowerScratchCore"
+            ]
+          },
+          {
+            "artifactOnlyImports": [],
+            "name": "LeanSVM.Compiler.LowerTrace",
+            "sourceOnlyImports": [
+              "LeanSVM.Compiler.LowerStackAlloc"
+            ]
+          },
+          {
+            "artifactOnlyImports": [
+              "LeanSVM.Compiler.LowerTrace"
+            ],
+            "name": "LeanSVM.Compiler.LowerTraceRegression",
+            "sourceOnlyImports": [
+              "LeanSVM.Compiler.LowerABISelfTest",
+              "LeanSVM.Compiler.LowerSyscallFraming",
+              "LeanSVM.Compiler.LowerTraceSelfTest"
+            ]
+          },
+          {
+            "artifactOnlyImports": [],
+            "name": "LeanSVM.Compiler.LowerValue",
+            "sourceOnlyImports": [
+              "LeanSVM.Compiler.LowerRegFacts"
+            ]
+          }
+        ],
+        "orphaned": [],
+        "readable": 79,
+        "absentCount": 213,
+        "incompatible": []
+      },
+      "entries": [
+        "LeanSVM"
+      ],
+      "family": "LeanSVM",
+      "leanVersion": "4.36.0",
+      "source": {
+        "longestChain": [
+          "LeanSVM.SBPF.ISA",
+          "LeanSVM.Compiler.IR",
+          "LeanSVM.Compiler.RegAlloc",
+          "LeanSVM.Compiler.CodeGen",
+          "LeanSVM.Compiler.Validate",
+          "LeanSVM.Compiler.Lower",
+          "LeanSVM.Compiler.Proofs",
+          "LeanSVM.Compiler.LowerProofs",
+          "LeanSVM.Compiler.ProgramRefinement",
+          "LeanSVM.Compiler.CompileProofs",
+          "LeanSVM.Compiler.LowerObservation",
+          "LeanSVM.Compiler.LowerIRBridge",
+          "LeanSVM.Compiler.LowerCertificate",
+          "LeanSVM.Compiler.LowerRegFacts",
+          "LeanSVM.Compiler.LowerValue",
+          "LeanSVM.Compiler.LowerLayout",
+          "LeanSVM.Compiler.LowerHelpersSupport",
+          "LeanSVM.Compiler.LowerHelpers",
+          "LeanSVM.Compiler.LowerBoolMaterialize",
+          "LeanSVM.Compiler.LowerControl",
+          "LeanSVM.Compiler.LowerHelperABI",
+          "LeanSVM.Compiler.LowerScratchCore",
+          "LeanSVM.Compiler.LowerSyscallFraming",
+          "LeanSVM.Compiler.LowerStackAlloc",
+          "LeanSVM.Compiler.LowerABIFrames",
+          "LeanSVM.Compiler.LowerCursorCore",
+          "LeanSVM.Compiler.LowerCursorABILift",
+          "LeanSVM.Compiler.LowerCursorScratchCompose",
+          "LeanSVM.Compiler.LowerCursorDisplaced",
+          "LeanSVM.Compiler.LowerCursorDisplacedBranched",
+          "LeanSVM.Compiler.LowerABIEndToEnd",
+          "LeanSVM.Compiler.LowerTrace",
+          "LeanSVM.Compiler.CertifyBase",
+          "LeanSVM.Compiler.CertifiedEmission",
+          "LeanSVM.Compiler.CertifiedElf",
+          "LeanSVM.Compiler.CertifiedIR",
+          "LeanSVM.Compiler.CertifyDriver",
+          "LeanSVM.Compiler.CertifiedEndToEnd",
+          "LeanSVM.Compiler.CertifiedAdmissibility",
+          "LeanSVM.Compiler.RuntimeFrameSafety",
+          "LeanSVM.Compiler.LowerReachSafety",
+          "LeanSVM.Compiler.LowerReachAlloc",
+          "LeanSVM.Compiler.LowerReachEndToEnd",
+          "LeanSVM.Compiler.StrictElfDischargeCursor",
+          "LeanSVM"
+        ],
+        "missing": [],
+        "outside": [
+          "LeanSVM.Compiler.LowerABISelfTest",
+          "LeanSVM.Compiler.LowerTraceCoreRegression",
+          "LeanSVM.Compiler.LowerTraceCursorABIRegression",
+          "LeanSVM.Compiler.LowerTraceGovRegression",
+          "LeanSVM.Compiler.LowerTraceGovRewAdpRegression",
+          "LeanSVM.Compiler.LowerTraceInsVaultRegression",
+          "LeanSVM.Compiler.LowerTraceJoinPruningRegression",
+          "LeanSVM.Compiler.LowerTraceLimitInsRegression",
+          "LeanSVM.Compiler.LowerTraceMatcherRegression",
+          "LeanSVM.Compiler.LowerTraceMultiAllocRegression",
+          "LeanSVM.Compiler.LowerTraceNarrowRegression",
+          "LeanSVM.Compiler.LowerTraceOracleAmmRegression",
+          "LeanSVM.Compiler.LowerTracePairJoinRegression",
+          "LeanSVM.Compiler.LowerTraceRegression",
+          "LeanSVM.Compiler.LowerTraceScalarJoinRegression",
+          "LeanSVM.Compiler.LowerTraceStackAllocProgRegression",
+          "LeanSVM.Verify.HygieneCheck"
+        ],
+        "outsideTips": [
+          "LeanSVM.Compiler.LowerTraceCoreRegression",
+          "LeanSVM.Compiler.LowerTraceCursorABIRegression",
+          "LeanSVM.Compiler.LowerTraceGovRegression",
+          "LeanSVM.Compiler.LowerTraceGovRewAdpRegression",
+          "LeanSVM.Compiler.LowerTraceInsVaultRegression",
+          "LeanSVM.Compiler.LowerTraceJoinPruningRegression",
+          "LeanSVM.Compiler.LowerTraceLimitInsRegression",
+          "LeanSVM.Compiler.LowerTraceMatcherRegression",
+          "LeanSVM.Compiler.LowerTraceMultiAllocRegression",
+          "LeanSVM.Compiler.LowerTraceNarrowRegression",
+          "LeanSVM.Compiler.LowerTraceOracleAmmRegression",
+          "LeanSVM.Compiler.LowerTracePairJoinRegression",
+          "LeanSVM.Compiler.LowerTraceRegression",
+          "LeanSVM.Compiler.LowerTraceScalarJoinRegression",
+          "LeanSVM.Compiler.LowerTraceStackAllocProgRegression",
+          "LeanSVM.Verify.HygieneCheck"
+        ],
+        "reachable": 275,
+        "zeroSlack": 56,
+        "mostDependents": [
+          {
+            "name": "LeanSVM.Keccak256",
+            "dependents": 248,
+            "slack": 3
+          },
+          {
+            "name": "LeanSVM.Blake3",
+            "dependents": 247,
+            "slack": 3
+          },
+          {
+            "name": "LeanSVM.Ed25519",
+            "dependents": 247,
+            "slack": 3
+          },
+          {
+            "name": "LeanSVM.Sha256",
+            "dependents": 247,
+            "slack": 3
+          },
+          {
+            "name": "LeanSVM.Types",
+            "dependents": 247,
+            "slack": 3
+          }
+        ]
+      }
+    },
+    {
+      "artifacts": null,
+      "entries": [
+        "Percolator"
+      ],
+      "family": "Percolator",
+      "leanVersion": "4.36.0",
+      "source": {
+        "longestChain": [
+          "Percolator.Layout",
+          "Percolator.TypedAccounts",
+          "Percolator.Core.SimpleOps",
+          "Percolator.Core.Dispatch",
+          "Percolator.Verify.TypedChainComposition",
+          "Percolator.Verify.TypedKernelSpecs",
+          "Percolator.Verify.TypedTradeAndLiqSpecs",
+          "Percolator.Verify.TypedToken2022Vault",
+          "Percolator.Verify.TypedVaultSpecs",
+          "Percolator.Verify.TypedVaultWire",
+          "Percolator.Verify.TypedTradeWire3",
+          "Percolator.Verify.TypedTradeWire1",
+          "Percolator.Verify.TypedLiqMeta",
+          "Percolator.Verify.TypedLiqPhases",
+          "Percolator.Verify.TypedLiqMode1",
+          "Percolator.Verify.TypedCoreExactRules",
+          "Percolator.Verify.TypedLiqAdlExports",
+          "Percolator.Verify.TypedLiqForwardHelpers",
+          "Percolator.Verify.TypedLiqMode1Helpers",
+          "Percolator.Verify.TypedLiqMode1StackFrame",
+          "Percolator.Verify.TypedLiqMode1Exists",
+          "Percolator.Verify.TypedLiqMode1Chain",
+          "Percolator.Verify.TypedLiqMultiLegExists",
+          "Percolator.Verify.TypedWithdrawOpenMultiLeg",
+          "Percolator.Verify.AbstractVaultOpenMargin",
+          "Percolator.Verify.AbstractVaultOpenFresh",
+          "Percolator.Verify.AbstractVaultOpenCore",
+          "Percolator.Verify.AbstractVaultOpenTrailBase",
+          "Percolator.Verify.AbstractVaultOpenCpi",
+          "Percolator.Verify.AbstractVaultOpenPay",
+          "Percolator.Verify.AbstractVaultOpenTrailGeom",
+          "Percolator.Verify.AbstractVaultOpenTrailCodec",
+          "Percolator.Verify.AbstractVaultOpenTrailAccess",
+          "Percolator.Verify.AbstractVaultOpenTrailReloc",
+          "Percolator.Verify.AbstractVaultOpenTrailHelpers",
+          "Percolator.Verify.AbstractVaultOpenTrailFresh",
+          "Percolator.Verify.AbstractVaultOpenTrailMeta",
+          "Percolator.Verify.AbstractVaultOpenTrailSpl",
+          "Percolator.Verify.AbstractVaultOpenTrailCallee",
+          "Percolator.Verify.AbstractVaultOpenTrailFinal",
+          "Percolator.Verify.TypedGenesisNonFlatBacking",
+          "Percolator.Verify.TypedPoolBucketBase",
+          "Percolator.Verify.TypedPoolBucketKernels",
+          "Percolator.Verify.TypedPoolBucketT1",
+          "Percolator.Verify.TypedPoolBucketTradeRules",
+          "Percolator.Verify.TypedOiLeRawTradeRules",
+          "Percolator.Verify.TypedOiLeRawTradeCore",
+          "Percolator.Verify.TypedOiLeRawT4Loop",
+          "Percolator.Verify.TypedOiLeRawT4",
+          "Percolator.Verify.TypedOiLeRawTrace",
+          "Percolator.Verify.TypedWindDownPlan",
+          "Percolator.Verify.TypedWindDownReachableAux",
+          "Percolator.Verify.AbstractWindDownBookBase",
+          "Percolator.Verify.AbstractWindDownBookTransport",
+          "Percolator.Verify.AbstractWindDownBookTransport2",
+          "Percolator.Verify.AbstractWindDownBookTransport3",
+          "Percolator.Verify.AbstractWindDownBookKernels1",
+          "Percolator.Verify.AbstractWindDownBookKernels2Aux",
+          "Percolator.Verify.AbstractWindDownBookKernels2",
+          "Percolator.Verify.AbstractWindDownBookKernels3Aux",
+          "Percolator.Verify.AbstractWindDownBookKernels3",
+          "Percolator.Verify.AbstractWindDownBookT1Aux",
+          "Percolator.Verify.AbstractWindDownBookT1Helpers",
+          "Percolator.Verify.AbstractWindDownBookT1Claim",
+          "Percolator.Verify.AbstractWindDownBookT1",
+          "Percolator.Verify.AbstractWindDownBookT2FeeAux",
+          "Percolator.Verify.AbstractWindDownBookT2Fee",
+          "Percolator.Verify.AbstractWindDownBookT2Aux",
+          "Percolator.Verify.AbstractWindDownBookTradeRules",
+          "Percolator.Verify.AbstractWindDownBookTradeCore1",
+          "Percolator.Verify.AbstractWindDownBookTradeCoreOpen",
+          "Percolator.Verify.AbstractWindDownBookTradeCore1M",
+          "Percolator.Verify.AbstractWindDownBookTradeCore23H",
+          "Percolator.Verify.AbstractWindDownBookTradeCore23Aux",
+          "Percolator.Verify.AbstractWindDownBookTradeCore23",
+          "Percolator.Verify.AbstractWindDownBookTradeCoreNet",
+          "Percolator.Verify.AbstractWindDownBookTradeCore",
+          "Percolator.Verify.AbstractWindDownBookT3Commit",
+          "Percolator.Verify.AbstractWindDownBookT3",
+          "Percolator.Verify.AbstractWindDownBookT4LoopAux",
+          "Percolator.Verify.AbstractWindDownBookT4Loop",
+          "Percolator.Verify.AbstractWindDownBookT4CommitAux",
+          "Percolator.Verify.AbstractWindDownBookT4Commit",
+          "Percolator.Verify.AbstractWindDownBookT4Prefix",
+          "Percolator.Verify.AbstractWindDownBookT4",
+          "Percolator.Verify.AbstractWindDownStatusTrace",
+          "Percolator.Verify.AbstractWindDownBookTrace",
+          "Percolator.Verify.AbstractWindDownBookExtractAux",
+          "Percolator.Verify.AbstractWindDownBookExtract",
+          "Percolator.Verify.AbstractWindDownDynActive",
+          "Percolator.Verify.AbstractWindDownDynMarked",
+          "Percolator.Verify.AbstractWindDownDynRefresh",
+          "Percolator.Verify.AbstractWindDownDynProbe",
+          "Percolator.Verify.AbstractWindDownMarginFits",
+          "Percolator.Verify.AbstractWindDownDynPrep",
+          "Percolator.Verify.AbstractWindDownDynStep",
+          "Percolator.Verify.AbstractWindDownDynDrain",
+          "Percolator.Verify.AbstractWindDownGenesisFull",
+          "Percolator.Verify.AbstractWindDownFlatFixture",
+          "Percolator.Verify.AbstractWindDownFlatWitness",
+          "Percolator.Verify.TypedHygieneCheck",
+          "Percolator.Verify.HygieneCheck",
+          "Percolator"
+        ],
+        "missing": [],
+        "outside": [],
+        "outsideTips": [],
+        "reachable": 1426,
+        "zeroSlack": 110,
+        "mostDependents": [
+          {
+            "name": "Percolator.Layout",
+            "dependents": 1344,
+            "slack": 0
+          },
+          {
+            "name": "Percolator.Core.Kernels",
+            "dependents": 1226,
+            "slack": 0
+          },
+          {
+            "name": "Percolator.TypedAccounts",
+            "dependents": 1224,
+            "slack": 0
+          },
+          {
+            "name": "Percolator.Core.SimpleOps",
+            "dependents": 1222,
+            "slack": 0
+          },
+          {
+            "name": "Percolator.Core.TradeAndLiqOps",
+            "dependents": 1221,
+            "slack": 0
+          }
+        ]
+      }
+    },
+    {
+      "artifacts": {
+        "drift": [
+          {
+            "artifactOnlyImports": [],
+            "name": "Trjitt",
+            "sourceOnlyImports": [
+              "Trjitt.Backend.BackwardBuf",
+              "Trjitt.Backend.CodeSep",
+              "Trjitt.Backend.IndexedWinGuard",
+              "Trjitt.Ir.DeadStoreAndCopyDce",
+              "Trjitt.Ir.DomWindowHoist",
+              "Trjitt.Ir.FastFrontend",
+              "Trjitt.Ir.FusedPipeline",
+              "Trjitt.Ir.MacroRules",
+              "Trjitt.Ir.SymbolicMacroRule",
+              "Trjitt.Tactics.AutoCong",
+              "Trjitt.Tactics.ProofAuto",
+              "Trjitt.Tactics.Waterfall"
+            ]
+          }
+        ],
+        "orphaned": [
+          "Trjitt.FastEmit",
+          "Trjitt.FastPath",
+          "Trjitt.ZeroQuadratic",
+          "Trjitt.Cfg.MultiBlock",
+          "Trjitt.Cfg.SegmentSim",
+          "Trjitt.Emit.Arm64",
+          "Trjitt.Emit.MemAndCallSim",
+          "Trjitt.Emit.SuperInsnArm64",
+          "Trjitt.Emit.X64",
+          "Trjitt.Isa.Arm64",
+          "Trjitt.Isa.Arm64Proofs",
+          "Trjitt.Isa.Arm64Sem",
+          "Trjitt.Isa.X64",
+          "Trjitt.Pass.Contract",
+          "Trjitt.Pass.CorpusSuperopt",
+          "Trjitt.Pass.DynamicFrame",
+          "Trjitt.Pass.FullPipeline",
+          "Trjitt.Pass.Ir",
+          "Trjitt.Pass.IrWf",
+          "Trjitt.Pass.ParallelMoves",
+          "Trjitt.Pass.Peephole",
+          "Trjitt.Pass.Pipeline",
+          "Trjitt.Pass.SpaceAge1Pass",
+          "Trjitt.Pass.SpeculativeTrace",
+          "Trjitt.Pass.SpillForward",
+          "Trjitt.Pass.SuperInsn",
+          "Trjitt.Pass.WindowedRce",
+          "Trjitt.Tactics.PassSim",
+          "Trjitt.Tactics.X64Sim",
+          "Trjitt.Emit.MemAndCallSim.Arm64CallFrame",
+          "Trjitt.Emit.MemAndCallSim.Arm64Mem",
+          "Trjitt.Emit.MemAndCallSim.Arm64Syscall"
+        ],
+        "readable": 121,
+        "absentCount": 1,
+        "incompatible": [
+          "Trjitt.AxiomGate",
+          "Trjitt.ElfReloc",
+          "Trjitt.Sbpf",
+          "Trjitt.SbpfSem",
+          "Trjitt.SvmSyscalls"
+        ]
+      },
+      "entries": [
+        "Trjitt"
+      ],
+      "family": "Trjitt",
+      "leanVersion": "4.36.0",
+      "source": {
+        "longestChain": [
+          "Trjitt.ElfReloc",
+          "Trjitt.Sbpf",
+          "Trjitt.SbpfSem",
+          "Trjitt.Emit.MemAndCallSim.Arena",
+          "Trjitt.Emit.MemAndCallSim.Base",
+          "Trjitt.Emit.Arm64Stepper",
+          "Trjitt.Emit.Arm64BranchFrames",
+          "Trjitt.Tactics.FrameSpec",
+          "Trjitt.Backend.X64CodeBuf",
+          "Trjitt.Backend.X64EmitOps",
+          "Trjitt.Backend.X64ColdStepper",
+          "Trjitt.Backend.X64Emit",
+          "Trjitt.Backend.X64ProofBase",
+          "Trjitt.Backend.X64ConstDivProofs",
+          "Trjitt.Backend.X64MacroProofs",
+          "Trjitt.Backend.X64CondMacroProofs",
+          "Trjitt.Backend.X64MemCallProofs",
+          "Trjitt.Backend.IndexedWinGuard",
+          "Trjitt"
+        ],
+        "missing": [],
+        "outside": [
+          "Trjitt.Cli"
+        ],
+        "outsideTips": [
+          "Trjitt.Cli"
+        ],
+        "reachable": 94,
+        "zeroSlack": 27,
+        "mostDependents": [
+          {
+            "name": "Trjitt.AxiomGate",
+            "dependents": 83,
+            "slack": 0
+          },
+          {
+            "name": "Trjitt.ElfReloc",
+            "dependents": 80,
+            "slack": 0
+          },
+          {
+            "name": "Trjitt.Sbpf",
+            "dependents": 79,
+            "slack": 0
+          },
+          {
+            "name": "Trjitt.SbpfSem",
+            "dependents": 76,
+            "slack": 0
+          },
+          {
+            "name": "Trjitt.Tactics.Core",
+            "dependents": 65,
+            "slack": 0
+          }
+        ]
+      }
+    }
+  ],
+  "warm": {
+    "leanVersion": "4.36.0",
+    "definitions": 107,
+    "irBodies": 596,
+    "compiled": {
+      "bodies": 596,
+      "rescans": [],
+      "retained": [],
+      "rewrites": [],
+      "selected": 596
+    },
+    "errors": [],
+    "modules": [
+      "LeanSVM.SBPF.Peephole",
+      "LeanSVM.Compiler.RegAlloc"
+    ],
+    "flags": [
+      "--compiled"
+    ],
+    "theorems": 15,
+    "seconds": [
+      0.488
+    ],
+    "rawHeartbeats": [],
+    "findings": 80,
+    "topTerms": [],
+    "topGroups": []
+  },
+  "optimizer": {
+    "leanVersion": "4.36.0",
+    "definitions": 0,
+    "irBodies": 6838,
+    "compiled": {
+      "bodies": 20000,
+      "rescans": [
+        {
+          "path": [
+            {
+              "owner": "LeanSVM.Compiler.Optimize",
+              "slot": {
+                "fn": "LeanSVM.Compiler.expandReachableLabels",
+                "pos": 1
+              }
+            },
+            {
+              "owner": "LeanSVM.Compiler.Optimize",
+              "slot": {
+                "fn": "List.foldl._at_.LeanSVM.Compiler.expandReachableLabels.spec_0",
+                "pos": 2
+              }
+            }
+          ],
+          "unchangedOnAllDirectSelfCalls": true
+        },
+        {
+          "path": [
+            {
+              "owner": "LeanSVM.Compiler.LowerTrace",
+              "slot": {
+                "fn": "List.forIn'.loop._at_._private.LeanSVM.Compiler.LowerTrace.0.LeanSVM.Compiler.LowerTrace.replay.spec_8._redArg",
+                "pos": 5
+              }
+            },
+            {
+              "owner": "LeanSVM.Compiler.LowerTrace",
+              "slot": {
+                "fn": "_private.LeanSVM.Compiler.LowerTrace.0.LeanSVM.Compiler.LowerTrace.replay",
+                "pos": 7
+              }
+            },
+            {
+              "owner": "LeanSVM.Compiler.OptimizeProofs",
+              "slot": {
+                "fn": "List.find?._at_.LeanSVM.Compiler.OptimizeProofs.checkConstEdge.spec_0",
+                "pos": 2
+              }
+            }
+          ],
+          "unchangedOnAllDirectSelfCalls": true
+        },
+        {
+          "path": [
+            {
+              "owner": "LeanSVM.Compiler.Optimize",
+              "slot": {
+                "fn": "List.foldl._at_.LeanSVM.Compiler.addUniqueLabels.spec_0",
+                "pos": 1
+              }
+            },
+            {
+              "owner": "LeanSVM.SBPF.Peephole",
+              "slot": {
+                "fn": "List.elem._at_._private.LeanSVM.SBPF.Peephole.0.LeanSVM.SBPF.peepholePass.spec_0",
+                "pos": 2
+              }
+            }
+          ],
+          "unchangedOnAllDirectSelfCalls": false
+        },
+        {
+          "path": [
+            {
+              "owner": "LeanSVM.Compiler.Optimize",
+              "slot": {
+                "fn": "List.foldl._at_.LeanSVM.Compiler.expandReachableLabels.spec_0",
+                "pos": 1
+              }
+            },
+            {
+              "owner": "LeanSVM.SBPF.Peephole",
+              "slot": {
+                "fn": "List.elem._at_._private.LeanSVM.SBPF.Peephole.0.LeanSVM.SBPF.peepholePass.spec_0",
+                "pos": 2
+              }
+            }
+          ],
+          "unchangedOnAllDirectSelfCalls": false
+        }
+      ],
+      "retained": [],
+      "rewrites": [],
+      "selected": 6838
+    },
+    "errors": [],
+    "modules": [
+      "LeanSVM.Compiler.LowerTrace",
+      "LeanSVM.Compiler.LowerCertificate",
+      "LeanSVM.Compiler.ProgramEndToEnd",
+      "LeanSVM.Compiler.Lower",
+      "LeanSVM.Compiler.CodeGen",
+      "LeanSVM.Compiler.Optimize"
+    ],
+    "flags": [
+      "--only",
+      "compiled",
+      "--follow",
+      "LeanSVM"
+    ],
+    "theorems": 0,
+    "seconds": [
+      1.687,
+      1.234,
+      1.305
+    ],
+    "rawHeartbeats": [],
+    "findings": 0,
+    "topTerms": [],
+    "topGroups": []
+  },
+  "live": {
+    "leanVersion": "4.36.0",
+    "definitions": 259,
+    "irBodies": 1066,
+    "compiled": {
+      "bodies": 11713,
+      "rescans": [
+        {
+          "path": [
+            {
+              "owner": "LeanSVM.SBPF.RequisiteVerifier",
+              "slot": {
+                "fn": "LeanSVM.SBPF.RequisiteVerifier.checkAllDecoded",
+                "pos": 3
+              }
+            },
+            {
+              "owner": "LeanSVM.SBPF.RequisiteVerifier",
+              "slot": {
+                "fn": "LeanSVM.SBPF.RequisiteVerifier.checkInsnJumpTarget",
+                "pos": 2
+              }
+            },
+            {
+              "owner": "LeanSVM.SBPF.RequisiteVerifier",
+              "slot": {
+                "fn": "LeanSVM.SBPF.RequisiteVerifier.checkRelativeTarget",
+                "pos": 2
+              }
+            },
+            {
+              "owner": "LeanSVM.SBPF.RequisiteVerifier",
+              "slot": {
+                "fn": "List.any._at_.LeanSVM.SBPF.RequisiteVerifier.hasSlotStart.spec_0",
+                "pos": 2
+              }
+            }
+          ],
+          "unchangedOnAllDirectSelfCalls": true
+        }
+      ],
+      "retained": [],
+      "rewrites": [],
+      "selected": 1066
+    },
+    "errors": [],
+    "modules": [
+      "LeanSVM.SBPF.V3Machine",
+      "LeanSVM.SBPF.RequisiteVerifier",
+      "LeanSVM.SBPF.Peephole",
+      "LeanSVM.Compiler.RegAlloc",
+      "LeanSVM.Verify.SepHeap"
+    ],
+    "flags": [
+      "--kernel",
+      "--follow",
+      "LeanSVM"
+    ],
+    "theorems": 277,
+    "seconds": [
+      5.705,
+      5.655,
+      5.54
+    ],
+    "rawHeartbeats": [
+      48278848,
+      48278848,
+      48278848
+    ],
+    "findings": 185,
+    "topTerms": [
+      {
+        "decl": "LeanSVM.SBPF.V3Machine.witness_v3_elf_verify_and_run._proof_1_1",
+        "moduleName": "LeanSVM.SBPF.V3Machine",
+        "nanos": 3265422833,
+        "nestedRefs": [],
+        "rawHeartbeats": 31806678,
+        "metrics": {
+          "capped": false,
+          "dag": 440,
+          "tree": 5625
+        }
+      },
+      {
+        "decl": "LeanSVM.SBPF.V3Machine.witness_v3_jmp32_be32_neg32_callReg",
+        "moduleName": "LeanSVM.SBPF.V3Machine",
+        "nanos": 470155916,
+        "nestedRefs": [
+          "LeanSVM.SBPF.V3Machine.witness_v3_jmp32_be32_neg32_callReg._proof_1_1"
+        ],
+        "rawHeartbeats": 10765757,
+        "metrics": {
+          "capped": false,
+          "dag": 1,
+          "tree": 1
+        }
+      },
+      {
+        "decl": "LeanSVM.SBPF.V3Machine.witness_v3_jmp32_be32_neg32_callReg._proof_1_1",
+        "moduleName": "LeanSVM.SBPF.V3Machine",
+        "nanos": 227838083,
+        "nestedRefs": [],
+        "rawHeartbeats": 2691732,
+        "metrics": {
+          "capped": false,
+          "dag": 193,
+          "tree": 4293
+        }
+      },
+      {
+        "decl": "LeanSVM.SBPF.RequisiteVerifier.witness_verify_valid_v3_passes._proof_1_1",
+        "moduleName": "LeanSVM.SBPF.RequisiteVerifier",
+        "nanos": 44088875,
+        "nestedRefs": [],
+        "rawHeartbeats": 591192,
+        "metrics": {
+          "capped": false,
+          "dag": 44,
+          "tree": 101
+        }
+      },
+      {
+        "decl": "LeanSVM.SBPF.RequisiteVerifier.witness_verify_jump_into_lddw_imm64._proof_1_1",
+        "moduleName": "LeanSVM.SBPF.RequisiteVerifier",
+        "nanos": 23284208,
+        "nestedRefs": [],
+        "rawHeartbeats": 270864,
+        "metrics": {
+          "capped": false,
+          "dag": 144,
+          "tree": 1123
+        }
+      },
+      {
+        "decl": "LeanSVM.SBPF.RequisiteVerifier.witness_verify_jump_oob._proof_1_1",
+        "moduleName": "LeanSVM.SBPF.RequisiteVerifier",
+        "nanos": 22775375,
+        "nestedRefs": [],
+        "rawHeartbeats": 257919,
+        "metrics": {
+          "capped": false,
+          "dag": 167,
+          "tree": 1953
+        }
+      },
+      {
+        "decl": "LeanSVM.SBPF.RequisiteVerifier.witness_verify_callReg_r10_shifts_and_unused_nibbles._proof_1_1",
+        "moduleName": "LeanSVM.SBPF.RequisiteVerifier",
+        "nanos": 19781542,
+        "nestedRefs": [],
+        "rawHeartbeats": 219997,
+        "metrics": {
+          "capped": false,
+          "dag": 274,
+          "tree": 8069
+        }
+      },
+      {
+        "decl": "LeanSVM.SBPF.V3Machine.witness_v3_elf_verify_and_run",
+        "moduleName": "LeanSVM.SBPF.V3Machine",
+        "nanos": 13747750,
+        "nestedRefs": [
+          "LeanSVM.SBPF.V3Machine.witness_v3_elf_verify_and_run._proof_1_1"
+        ],
+        "rawHeartbeats": 155959,
+        "metrics": {
+          "capped": false,
+          "dag": 1,
+          "tree": 1
+        }
+      },
+      {
+        "decl": "_private.LeanSVM.SBPF.V3Machine.0.LeanSVM.SBPF.V3Machine.v3ApplyCoreStraight_eq",
+        "moduleName": "LeanSVM.SBPF.V3Machine",
+        "nanos": 11634333,
+        "nestedRefs": [],
+        "rawHeartbeats": 135619,
+        "metrics": {
+          "capped": false,
+          "dag": 3847,
+          "tree": 153769
+        }
+      },
+      {
+        "decl": "LeanSVM.SBPF.RequisiteVerifier.witness_verify_invalid_opc_endian_and_falloff._proof_1_1",
+        "moduleName": "LeanSVM.SBPF.RequisiteVerifier",
+        "nanos": 10197250,
+        "nestedRefs": [],
+        "rawHeartbeats": 119247,
+        "metrics": {
+          "capped": false,
+          "dag": 176,
+          "tree": 2699
+        }
+      }
+    ],
+    "topGroups": [
+      {
+        "decl": "LeanSVM.SBPF.V3Machine.witness_v3_elf_verify_and_run",
+        "members": [
+          "LeanSVM.SBPF.V3Machine.witness_v3_elf_verify_and_run._proof_1_1",
+          "LeanSVM.SBPF.V3Machine.witness_v3_elf_verify_and_run"
+        ],
+        "nanos": 3279170583,
+        "rawHeartbeats": 31962637
+      },
+      {
+        "decl": "LeanSVM.SBPF.V3Machine.witness_v3_jmp32_be32_neg32_callReg",
+        "members": [
+          "LeanSVM.SBPF.V3Machine.witness_v3_jmp32_be32_neg32_callReg",
+          "LeanSVM.SBPF.V3Machine.witness_v3_jmp32_be32_neg32_callReg._proof_1_1"
+        ],
+        "nanos": 697993999,
+        "rawHeartbeats": 13457489
+      },
+      {
+        "decl": "LeanSVM.SBPF.RequisiteVerifier.witness_verify_valid_v3_passes",
+        "members": [
+          "LeanSVM.SBPF.RequisiteVerifier.witness_verify_valid_v3_passes._proof_1_1",
+          "LeanSVM.SBPF.RequisiteVerifier.witness_verify_valid_v3_passes"
+        ],
+        "nanos": 44103375,
+        "rawHeartbeats": 591302
+      },
+      {
+        "decl": "LeanSVM.SBPF.RequisiteVerifier.witness_verify_jump_into_lddw_imm64",
+        "members": [
+          "LeanSVM.SBPF.RequisiteVerifier.witness_verify_jump_into_lddw_imm64._proof_1_1",
+          "LeanSVM.SBPF.RequisiteVerifier.witness_verify_jump_into_lddw_imm64"
+        ],
+        "nanos": 23353500,
+        "rawHeartbeats": 271537
+      },
+      {
+        "decl": "LeanSVM.SBPF.RequisiteVerifier.witness_verify_jump_oob",
+        "members": [
+          "LeanSVM.SBPF.RequisiteVerifier.witness_verify_jump_oob._proof_1_1",
+          "LeanSVM.SBPF.RequisiteVerifier.witness_verify_jump_oob"
+        ],
+        "nanos": 22851250,
+        "rawHeartbeats": 258677
+      },
+      {
+        "decl": "LeanSVM.SBPF.RequisiteVerifier.witness_verify_callReg_r10_shifts_and_unused_nibbles",
+        "members": [
+          "LeanSVM.SBPF.RequisiteVerifier.witness_verify_callReg_r10_shifts_and_unused_nibbles._proof_1_1",
+          "LeanSVM.SBPF.RequisiteVerifier.witness_verify_callReg_r10_shifts_and_unused_nibbles"
+        ],
+        "nanos": 19924833,
+        "rawHeartbeats": 221227
+      },
+      {
+        "decl": "_private.LeanSVM.SBPF.V3Machine.0.LeanSVM.SBPF.V3Machine.v3ApplyCoreStraight_eq",
+        "members": [
+          "_private.LeanSVM.SBPF.V3Machine.0.LeanSVM.SBPF.V3Machine.v3ApplyCoreStraight_eq"
+        ],
+        "nanos": 11634333,
+        "rawHeartbeats": 135619
+      },
+      {
+        "decl": "LeanSVM.SBPF.RequisiteVerifier.witness_verify_invalid_opc_endian_and_falloff",
+        "members": [
+          "LeanSVM.SBPF.RequisiteVerifier.witness_verify_invalid_opc_endian_and_falloff._proof_1_1",
+          "LeanSVM.SBPF.RequisiteVerifier.witness_verify_invalid_opc_endian_and_falloff"
+        ],
+        "nanos": 10273167,
+        "rawHeartbeats": 120012
+      },
+      {
+        "decl": "_private.LeanSVM.SBPF.V3Machine.0.LeanSVM.SBPF.V3Machine.v3_agrees_inv._proof_1_17",
+        "members": [
+          "_private.LeanSVM.SBPF.V3Machine.0.LeanSVM.SBPF.V3Machine.v3_agrees_inv._proof_1_17"
+        ],
+        "nanos": 9471209,
+        "rawHeartbeats": 119175
+      },
+      {
+        "decl": "LeanSVM.SBPF.RequisiteVerifier.witness_verify_div_mod_zero",
+        "members": [
+          "LeanSVM.SBPF.RequisiteVerifier.witness_verify_div_mod_zero._proof_1_1",
+          "LeanSVM.SBPF.RequisiteVerifier.witness_verify_div_mod_zero"
+        ],
+        "nanos": 10059958,
+        "rawHeartbeats": 117458
+      }
+    ]
+  },
+  "percolator": {
+    "leanVersion": "4.36.0",
+    "definitions": 157,
+    "irBodies": 106,
+    "compiled": {
+      "bodies": 106,
+      "rescans": [],
+      "retained": [],
+      "rewrites": [],
+      "selected": 106
+    },
+    "errors": [],
+    "modules": [
+      "Percolator.Verify.PureTradeCore",
+      "Percolator.Verify.AbstractExitGame",
+      "Percolator.Verify.AbstractSealevelLts",
+      "Percolator.Verify.TypedUnwindStutter",
+      "Percolator.Verify.AbstractJustMustExit",
+      "Percolator.Verify.AbstractEconPotential"
+    ],
+    "flags": [
+      "--kernel",
+      "--compiled"
+    ],
+    "theorems": 145,
+    "seconds": [
+      1.348,
+      1.424,
+      1.412
+    ],
+    "rawHeartbeats": [
+      2104184,
+      2104184,
+      2104184
+    ],
+    "findings": 30,
+    "topTerms": [
+      {
+        "decl": "Percolator.Verify.TypedUnwindStutter.stutter_unwind_window_drop._proof_1_1",
+        "moduleName": "Percolator.Verify.TypedUnwindStutter",
+        "nanos": 7833792,
+        "nestedRefs": [],
+        "rawHeartbeats": 105684,
+        "metrics": {
+          "capped": false,
+          "dag": 928,
+          "tree": 61114
+        }
+      },
+      {
+        "decl": "Percolator.Verify.TypedUnwindStutter.stutter_unwind_terminates_within_budget._proof_1_1",
+        "moduleName": "Percolator.Verify.TypedUnwindStutter",
+        "nanos": 8043709,
+        "nestedRefs": [],
+        "rawHeartbeats": 100913,
+        "metrics": {
+          "capped": false,
+          "dag": 1052,
+          "tree": 138778
+        }
+      },
+      {
+        "decl": "_private.Percolator.Verify.AbstractJustMustExit.0.Percolator.Verify.AbstractJustMustExit.liveness_by_rank._proof_1_7",
+        "moduleName": "Percolator.Verify.AbstractJustMustExit",
+        "nanos": 7586916,
+        "nestedRefs": [],
+        "rawHeartbeats": 100795,
+        "metrics": {
+          "capped": false,
+          "dag": 885,
+          "tree": 68703
+        }
+      },
+      {
+        "decl": "Percolator.Verify.AbstractEconPotential.econ_adaptive_coalition_grief_repellent_trace._proof_1_3",
+        "moduleName": "Percolator.Verify.AbstractEconPotential",
+        "nanos": 6648667,
+        "nestedRefs": [],
+        "rawHeartbeats": 80344,
+        "metrics": {
+          "capped": false,
+          "dag": 622,
+          "tree": 32951
+        }
+      },
+      {
+        "decl": "_private.Percolator.Verify.AbstractJustMustExit.0.Percolator.Verify.AbstractJustMustExit.rank_lt_of_lexDec._proof_1_1",
+        "moduleName": "Percolator.Verify.AbstractJustMustExit",
+        "nanos": 5998458,
+        "nestedRefs": [],
+        "rawHeartbeats": 77948,
+        "metrics": {
+          "capped": false,
+          "dag": 754,
+          "tree": 34282
+        }
+      },
+      {
+        "decl": "Percolator.Verify.TypedUnwindStutter.stutter_unwind_terminates_within_budget._proof_1_2",
+        "moduleName": "Percolator.Verify.TypedUnwindStutter",
+        "nanos": 6675250,
+        "nestedRefs": [],
+        "rawHeartbeats": 77283,
+        "metrics": {
+          "capped": false,
+          "dag": 755,
+          "tree": 47825
+        }
+      },
+      {
+        "decl": "_private.Percolator.Verify.AbstractJustMustExit.0.Percolator.Verify.AbstractJustMustExit.liveness_by_rank._proof_1_8",
+        "moduleName": "Percolator.Verify.AbstractJustMustExit",
+        "nanos": 5584917,
+        "nestedRefs": [],
+        "rawHeartbeats": 74612,
+        "metrics": {
+          "capped": false,
+          "dag": 791,
+          "tree": 123577
+        }
+      },
+      {
+        "decl": "Percolator.Verify.AbstractEconPotential.econ_adaptive_coalition_grief_repellent_trace._proof_1_4",
+        "moduleName": "Percolator.Verify.AbstractEconPotential",
+        "nanos": 5553333,
+        "nestedRefs": [],
+        "rawHeartbeats": 72076,
+        "metrics": {
+          "capped": false,
+          "dag": 664,
+          "tree": 51303
+        }
+      },
+      {
+        "decl": "Percolator.Verify.AbstractExitGame.bound._proof_1_5",
+        "moduleName": "Percolator.Verify.AbstractExitGame",
+        "nanos": 4900625,
+        "nestedRefs": [],
+        "rawHeartbeats": 59472,
+        "metrics": {
+          "capped": false,
+          "dag": 653,
+          "tree": 22991
+        }
+      },
+      {
+        "decl": "Percolator.Verify.AbstractEconPotential.econ_no_arbitrage_potential_bound._proof_1_1",
+        "moduleName": "Percolator.Verify.AbstractEconPotential",
+        "nanos": 4828083,
+        "nestedRefs": [],
+        "rawHeartbeats": 57662,
+        "metrics": {
+          "capped": false,
+          "dag": 551,
+          "tree": 13674
+        }
+      }
+    ],
+    "topGroups": [
+      {
+        "decl": "Percolator.Verify.AbstractExitGame.bound",
+        "members": [
+          "Percolator.Verify.AbstractExitGame.bound._proof_1_5",
+          "Percolator.Verify.AbstractExitGame.bound._proof_1_2",
+          "Percolator.Verify.AbstractExitGame.bound._proof_1_4",
+          "Percolator.Verify.AbstractExitGame.bound._proof_1_1",
+          "Percolator.Verify.AbstractExitGame.bound._proof_1_3",
+          "Percolator.Verify.AbstractExitGame.bound"
+        ],
+        "nanos": 21196874,
+        "rawHeartbeats": 245286
+      },
+      {
+        "decl": "Percolator.Verify.AbstractEconPotential.econ_adaptive_coalition_grief_repellent_trace",
+        "members": [
+          "Percolator.Verify.AbstractEconPotential.econ_adaptive_coalition_grief_repellent_trace._proof_1_3",
+          "Percolator.Verify.AbstractEconPotential.econ_adaptive_coalition_grief_repellent_trace._proof_1_4",
+          "Percolator.Verify.AbstractEconPotential.econ_adaptive_coalition_grief_repellent_trace._proof_1_2",
+          "Percolator.Verify.AbstractEconPotential.econ_adaptive_coalition_grief_repellent_trace._proof_1_1",
+          "Percolator.Verify.AbstractEconPotential.econ_adaptive_coalition_grief_repellent_trace"
+        ],
+        "nanos": 20184750,
+        "rawHeartbeats": 243454
+      },
+      {
+        "decl": "Percolator.Verify.TypedUnwindStutter.stutter_unwind_terminates_within_budget",
+        "members": [
+          "Percolator.Verify.TypedUnwindStutter.stutter_unwind_terminates_within_budget._proof_1_1",
+          "Percolator.Verify.TypedUnwindStutter.stutter_unwind_terminates_within_budget._proof_1_2",
+          "Percolator.Verify.TypedUnwindStutter.stutter_unwind_terminates_within_budget"
+        ],
+        "nanos": 15080376,
+        "rawHeartbeats": 182046
+      },
+      {
+        "decl": "Percolator.Verify.TypedUnwindStutter.stutter_unwind_window_drop",
+        "members": [
+          "Percolator.Verify.TypedUnwindStutter.stutter_unwind_window_drop._proof_1_1",
+          "Percolator.Verify.TypedUnwindStutter.stutter_unwind_window_drop._proof_1_2",
+          "Percolator.Verify.TypedUnwindStutter.stutter_unwind_window_drop"
+        ],
+        "nanos": 12355708,
+        "rawHeartbeats": 159676
+      },
+      {
+        "decl": "_private.Percolator.Verify.AbstractJustMustExit.0.Percolator.Verify.AbstractJustMustExit.rank_lt_of_lexDec",
+        "members": [
+          "_private.Percolator.Verify.AbstractJustMustExit.0.Percolator.Verify.AbstractJustMustExit.rank_lt_of_lexDec._proof_1_1",
+          "_private.Percolator.Verify.AbstractJustMustExit.0.Percolator.Verify.AbstractJustMustExit.rank_lt_of_lexDec._proof_1_2",
+          "_private.Percolator.Verify.AbstractJustMustExit.0.Percolator.Verify.AbstractJustMustExit.rank_lt_of_lexDec"
+        ],
+        "nanos": 10378583,
+        "rawHeartbeats": 132091
+      },
+      {
+        "decl": "_private.Percolator.Verify.AbstractJustMustExit.0.Percolator.Verify.AbstractJustMustExit.liveness_by_rank._proof_1_7",
+        "members": [
+          "_private.Percolator.Verify.AbstractJustMustExit.0.Percolator.Verify.AbstractJustMustExit.liveness_by_rank._proof_1_7"
+        ],
+        "nanos": 7586916,
+        "rawHeartbeats": 100795
+      },
+      {
+        "decl": "Percolator.Verify.TypedUnwindStutter.stutter_unwind_monotone",
+        "members": [
+          "Percolator.Verify.TypedUnwindStutter.stutter_unwind_monotone._proof_1_2",
+          "Percolator.Verify.TypedUnwindStutter.stutter_unwind_monotone._proof_1_1",
+          "Percolator.Verify.TypedUnwindStutter.stutter_unwind_monotone"
+        ],
+        "nanos": 7156416,
+        "rawHeartbeats": 78579
+      },
+      {
+        "decl": "_private.Percolator.Verify.AbstractJustMustExit.0.Percolator.Verify.AbstractJustMustExit.liveness_by_rank._proof_1_8",
+        "members": [
+          "_private.Percolator.Verify.AbstractJustMustExit.0.Percolator.Verify.AbstractJustMustExit.liveness_by_rank._proof_1_8"
+        ],
+        "nanos": 5584917,
+        "rawHeartbeats": 74612
+      },
+      {
+        "decl": "Percolator.Verify.AbstractEconPotential.econ_no_arbitrage_potential_bound",
+        "members": [
+          "Percolator.Verify.AbstractEconPotential.econ_no_arbitrage_potential_bound._proof_1_1",
+          "Percolator.Verify.AbstractEconPotential.econ_no_arbitrage_potential_bound"
+        ],
+        "nanos": 5252208,
+        "rawHeartbeats": 62116
+      },
+      {
+        "decl": "_private.Percolator.Verify.AbstractJustMustExit.0.Percolator.Verify.AbstractJustMustExit.rank_le_of_le",
+        "members": [
+          "_private.Percolator.Verify.AbstractJustMustExit.0.Percolator.Verify.AbstractJustMustExit.rank_le_of_le._proof_1_1",
+          "_private.Percolator.Verify.AbstractJustMustExit.0.Percolator.Verify.AbstractJustMustExit.rank_le_of_le"
+        ],
+        "nanos": 4395750,
+        "rawHeartbeats": 55684
+      }
+    ]
+  },
+  "trjitt": {
+    "leanVersion": "4.37.0-rc2",
+    "definitions": 493,
+    "irBodies": 1224,
+    "compiled": {
+      "bodies": 1609,
+      "rescans": [],
+      "retained": [],
+      "rewrites": [
+        {
+          "corroborated": [],
+          "original": "BitVec.add",
+          "originalCallers": [],
+          "replacement": "Trjitt.FastBitVec.fastAdd",
+          "replacementCallers": [
+            "Trjitt.FastBitVec.fastAdd._boxed"
+          ],
+          "theoremName": "Trjitt.FastBitVec.add_eq_fastAdd"
+        },
+        {
+          "corroborated": [],
+          "original": "BitVec.extractLsb'",
+          "originalCallers": [],
+          "replacement": "Trjitt.FastBitVec.fastExtractLsb'",
+          "replacementCallers": [
+            "Trjitt.FastBitVec.fastExtractLsb'._boxed"
+          ],
+          "theoremName": "Trjitt.FastBitVec.extractLsb'_eq_fastExtractLsb'"
+        },
+        {
+          "corroborated": [],
+          "original": "BitVec.instOfNat",
+          "originalCallers": [],
+          "replacement": "Trjitt.FastBitVec.fastInstOfNat",
+          "replacementCallers": [
+            "Trjitt.FastBitVec.fastInstOfNat._boxed"
+          ],
+          "theoremName": "Trjitt.FastBitVec.instOfNat_eq_fast"
+        },
+        {
+          "corroborated": [],
+          "original": "BitVec.mul",
+          "originalCallers": [],
+          "replacement": "Trjitt.FastBitVec.fastMul",
+          "replacementCallers": [
+            "Trjitt.FastBitVec.fastMul._boxed"
+          ],
+          "theoremName": "Trjitt.FastBitVec.mul_eq_fastMul"
+        },
+        {
+          "corroborated": [],
+          "original": "BitVec.neg",
+          "originalCallers": [],
+          "replacement": "Trjitt.FastBitVec.fastNeg",
+          "replacementCallers": [
+            "Trjitt.FastBitVec.fastNeg._boxed"
+          ],
+          "theoremName": "Trjitt.FastBitVec.neg_eq_fastNeg"
+        },
+        {
+          "corroborated": [],
+          "original": "BitVec.ofInt",
+          "originalCallers": [],
+          "replacement": "Trjitt.FastBitVec.fastOfInt",
+          "replacementCallers": [
+            "Trjitt.FastBitVec.fastSignExtend",
+            "Trjitt.FastBitVec.fastOfInt._boxed"
+          ],
+          "theoremName": "Trjitt.FastBitVec.ofInt_eq_fastOfInt"
+        },
+        {
+          "corroborated": [],
+          "original": "BitVec.ofNat",
+          "originalCallers": [],
+          "replacement": "Trjitt.FastBitVec.fastOfNat",
+          "replacementCallers": [
+            "Trjitt.FastBitVec.fastInstOfNat",
+            "Trjitt.FastBitVec.fastOfNat._boxed"
+          ],
+          "theoremName": "Trjitt.FastBitVec.ofNat_eq_fastOfNat"
+        },
+        {
+          "corroborated": [],
+          "original": "Nat.pow",
+          "originalCallers": [
+            "Trjitt.FastBitVec.fastAdd",
+            "Trjitt.FastBitVec.fastMul",
+            "Trjitt.FastBitVec.fastNeg",
+            "Trjitt.FastBitVec.fastOfInt",
+            "Trjitt.FastBitVec.fastOfNat",
+            "Trjitt.FastBitVec.fastPow",
+            "Trjitt.FastBitVec.fastShiftLeftBV",
+            "Trjitt.FastBitVec.fastSub",
+            "Trjitt.FastBitVec.fastToInt",
+            "Trjitt.FastBitVec.twoPow",
+            "Trjitt.FastBitVec.fastExtractLsb'._redArg",
+            "Trjitt.FastBitVec.fastSetWidth._redArg",
+            "Trjitt.FastBitVec.twoPowTable._lam_0"
+          ],
+          "replacement": "Trjitt.FastBitVec.fastPow",
+          "replacementCallers": [
+            "Trjitt.FastBitVec.fastPow._boxed"
+          ],
+          "theoremName": "Trjitt.FastBitVec.pow_eq_fastPow"
+        },
+        {
+          "corroborated": [],
+          "original": "BitVec.setWidth",
+          "originalCallers": [],
+          "replacement": "Trjitt.FastBitVec.fastSetWidth",
+          "replacementCallers": [
+            "Trjitt.FastBitVec.fastSetWidth._boxed"
+          ],
+          "theoremName": "Trjitt.FastBitVec.setWidth_eq_fastSetWidth"
+        },
+        {
+          "corroborated": [],
+          "original": "Nat.shiftLeft",
+          "originalCallers": [
+            "Trjitt.FastBitVec.fastShiftLeft"
+          ],
+          "replacement": "Trjitt.FastBitVec.fastShiftLeft",
+          "replacementCallers": [
+            "Trjitt.FastBitVec.fastShiftLeft._boxed"
+          ],
+          "theoremName": "Trjitt.FastBitVec.shiftLeft_eq_fastShiftLeft"
+        },
+        {
+          "corroborated": [],
+          "original": "BitVec.shiftLeft",
+          "originalCallers": [],
+          "replacement": "Trjitt.FastBitVec.fastShiftLeftBV",
+          "replacementCallers": [
+            "Trjitt.FastBitVec.fastShiftLeftBV._boxed"
+          ],
+          "theoremName": "Trjitt.FastBitVec.shiftLeft_eq_fastShiftLeftBV"
+        },
+        {
+          "corroborated": [],
+          "original": "BitVec.signExtend",
+          "originalCallers": [],
+          "replacement": "Trjitt.FastBitVec.fastSignExtend",
+          "replacementCallers": [
+            "Trjitt.FastBitVec.fastSignExtend._boxed"
+          ],
+          "theoremName": "Trjitt.FastBitVec.signExtend_eq_fastSignExtend"
+        },
+        {
+          "corroborated": [],
+          "original": "BitVec.sub",
+          "originalCallers": [],
+          "replacement": "Trjitt.FastBitVec.fastSub",
+          "replacementCallers": [
+            "Trjitt.FastBitVec.fastSub._boxed"
+          ],
+          "theoremName": "Trjitt.FastBitVec.sub_eq_fastSub"
+        },
+        {
+          "corroborated": [],
+          "original": "BitVec.toInt",
+          "originalCallers": [],
+          "replacement": "Trjitt.FastBitVec.fastToInt",
+          "replacementCallers": [
+            "Trjitt.FastBitVec.fastSignExtend",
+            "Trjitt.FastBitVec.fastToInt._boxed"
+          ],
+          "theoremName": "Trjitt.FastBitVec.toInt_eq_fastToInt"
+        }
+      ],
+      "selected": 1224
+    },
+    "errors": [],
+    "modules": [
+      "Trjitt.FastBitVec",
+      "Trjitt.FastByteSlab",
+      "Trjitt.SbpfSem",
+      "Trjitt.Sbpf"
+    ],
+    "flags": [
+      "--kernel",
+      "--follow",
+      "Trjitt"
+    ],
+    "theorems": 863,
+    "seconds": [
+      2.403,
+      2.381,
+      2.45
+    ],
+    "rawHeartbeats": [
+      16609745,
+      16609745,
+      16609745
+    ],
+    "findings": 129,
+    "topTerms": [
+      {
+        "decl": "Trjitt.Sbpf.memRegion_window_subsumes._proof_1_4",
+        "moduleName": "Trjitt.SbpfSem",
+        "nanos": 20286875,
+        "nestedRefs": [],
+        "rawHeartbeats": 385359,
+        "metrics": {
+          "capped": true,
+          "dag": 2655,
+          "tree": 1000000
+        }
+      },
+      {
+        "decl": "Trjitt.Sbpf.memRegion_window_subsumes._proof_1_5",
+        "moduleName": "Trjitt.SbpfSem",
+        "nanos": 11359166,
+        "nestedRefs": [],
+        "rawHeartbeats": 222363,
+        "metrics": {
+          "capped": false,
+          "dag": 1408,
+          "tree": 212983
+        }
+      },
+      {
+        "decl": "Trjitt.Sbpf.memRegion_window_subsumes._proof_1_3",
+        "moduleName": "Trjitt.SbpfSem",
+        "nanos": 12075625,
+        "nestedRefs": [],
+        "rawHeartbeats": 221582,
+        "metrics": {
+          "capped": false,
+          "dag": 1791,
+          "tree": 436225
+        }
+      },
+      {
+        "decl": "Trjitt.Sbpf.memRegion_disjoint_offsetOf_none._proof_1_4",
+        "moduleName": "Trjitt.SbpfSem",
+        "nanos": 12167500,
+        "nestedRefs": [],
+        "rawHeartbeats": 211497,
+        "metrics": {
+          "capped": false,
+          "dag": 1764,
+          "tree": 342623
+        }
+      },
+      {
+        "decl": "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_84",
+        "moduleName": "Trjitt.FastByteSlab",
+        "nanos": 10701125,
+        "nestedRefs": [],
+        "rawHeartbeats": 165202,
+        "metrics": {
+          "capped": false,
+          "dag": 1856,
+          "tree": 295055
+        }
+      },
+      {
+        "decl": "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_89",
+        "moduleName": "Trjitt.FastByteSlab",
+        "nanos": 11054000,
+        "nestedRefs": [],
+        "rawHeartbeats": 163952,
+        "metrics": {
+          "capped": false,
+          "dag": 1841,
+          "tree": 289319
+        }
+      },
+      {
+        "decl": "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_79",
+        "moduleName": "Trjitt.FastByteSlab",
+        "nanos": 9790625,
+        "nestedRefs": [],
+        "rawHeartbeats": 160852,
+        "metrics": {
+          "capped": false,
+          "dag": 1785,
+          "tree": 287421
+        }
+      },
+      {
+        "decl": "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_80",
+        "moduleName": "Trjitt.FastByteSlab",
+        "nanos": 9973625,
+        "nestedRefs": [],
+        "rawHeartbeats": 158144,
+        "metrics": {
+          "capped": false,
+          "dag": 1529,
+          "tree": 296025
+        }
+      },
+      {
+        "decl": "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_86",
+        "moduleName": "Trjitt.FastByteSlab",
+        "nanos": 9677917,
+        "nestedRefs": [],
+        "rawHeartbeats": 157430,
+        "metrics": {
+          "capped": false,
+          "dag": 1516,
+          "tree": 284551
+        }
+      },
+      {
+        "decl": "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_85",
+        "moduleName": "Trjitt.FastByteSlab",
+        "nanos": 10537083,
+        "nestedRefs": [],
+        "rawHeartbeats": 156961,
+        "metrics": {
+          "capped": false,
+          "dag": 1514,
+          "tree": 284551
+        }
+      }
+    ],
+    "topGroups": [
+      {
+        "decl": "Trjitt.FastByteSlab.baReadU64LE_write_self",
+        "members": [
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_84",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_89",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_79",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_80",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_86",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_85",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_82",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_76",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_2",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_59",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_65",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_64",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_63",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_68",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_58",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_61",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_67",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_55",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_88",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_74",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_69",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_60",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_81",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_66",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_62",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_87",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_83",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_54",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_57",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_75",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_56",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_78",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_77",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_52",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_53",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_51",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_72",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_73",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_71",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_70",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_50",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_1",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_38",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_23",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_28",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_32",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_35",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_37",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_17",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_48",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_49",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_47",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_10",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_18",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_19",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_20",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_24",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_26",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_29",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_30",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_33",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_21",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_25",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_22",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_27",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_31",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_34",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_36",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_11",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_12",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_13",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_14",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_15",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_16",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_3",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_4",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_5",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_6",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_7",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_8",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_9",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_41",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_42",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_44",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_45",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_40",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_43",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_46",
+          "Trjitt.FastByteSlab.baReadU64LE_write_self._proof_1_39"
+        ],
+        "nanos": 296739501,
+        "rawHeartbeats": 4278323
+      },
+      {
+        "decl": "Trjitt.FastByteSlab.baReadU32LE_write_self",
+        "members": [
+          "Trjitt.FastByteSlab.baReadU32LE_write_self._proof_1_19",
+          "Trjitt.FastByteSlab.baReadU32LE_write_self._proof_1_25",
+          "Trjitt.FastByteSlab.baReadU32LE_write_self._proof_1_24",
+          "Trjitt.FastByteSlab.baReadU32LE_write_self._proof_1_23",
+          "Trjitt.FastByteSlab.baReadU32LE_write_self._proof_1_28",
+          "Trjitt.FastByteSlab.baReadU32LE_write_self._proof_1_21",
+          "Trjitt.FastByteSlab.baReadU32LE_write_self._proof_1_27",
+          "Trjitt.FastByteSlab.baReadU32LE_write_self._proof_1_18",
+          "Trjitt.FastByteSlab.baReadU32LE_write_self._proof_1_15",
+          "Trjitt.FastByteSlab.baReadU32LE_write_self",
+          "Trjitt.FastByteSlab.baReadU32LE_write_self._proof_1_20",
+          "Trjitt.FastByteSlab.baReadU32LE_write_self._proof_1_26",
+          "Trjitt.FastByteSlab.baReadU32LE_write_self._proof_1_22",
+          "Trjitt.FastByteSlab.baReadU32LE_write_self._proof_1_14",
+          "Trjitt.FastByteSlab.baReadU32LE_write_self._proof_1_17",
+          "Trjitt.FastByteSlab.baReadU32LE_write_self._proof_1_16",
+          "Trjitt.FastByteSlab.baReadU32LE_write_self._proof_1_12",
+          "Trjitt.FastByteSlab.baReadU32LE_write_self._proof_1_13",
+          "Trjitt.FastByteSlab.baReadU32LE_write_self._proof_1_11",
+          "Trjitt.FastByteSlab.baReadU32LE_write_self._proof_1_10",
+          "Trjitt.FastByteSlab.baReadU32LE_write_self._proof_1_9",
+          "Trjitt.FastByteSlab.baReadU32LE_write_self._proof_1_7",
+          "Trjitt.FastByteSlab.baReadU32LE_write_self._proof_1_4",
+          "Trjitt.FastByteSlab.baReadU32LE_write_self._proof_1_8",
+          "Trjitt.FastByteSlab.baReadU32LE_write_self._proof_1_5",
+          "Trjitt.FastByteSlab.baReadU32LE_write_self._proof_1_6",
+          "Trjitt.FastByteSlab.baReadU32LE_write_self._proof_1_1",
+          "Trjitt.FastByteSlab.baReadU32LE_write_self._proof_1_2",
+          "Trjitt.FastByteSlab.baReadU32LE_write_self._proof_1_3"
+        ],
+        "nanos": 93077582,
+        "rawHeartbeats": 1263848
+      },
+      {
+        "decl": "Trjitt.Sbpf.memRegion_window_subsumes",
+        "members": [
+          "Trjitt.Sbpf.memRegion_window_subsumes._proof_1_4",
+          "Trjitt.Sbpf.memRegion_window_subsumes._proof_1_5",
+          "Trjitt.Sbpf.memRegion_window_subsumes._proof_1_3",
+          "Trjitt.Sbpf.memRegion_window_subsumes._proof_1_1",
+          "Trjitt.Sbpf.memRegion_window_subsumes._proof_1_2",
+          "Trjitt.Sbpf.memRegion_window_subsumes"
+        ],
+        "nanos": 57932250,
+        "rawHeartbeats": 1038544
+      },
+      {
+        "decl": "Trjitt.Sbpf.memRegion_disjoint_offsetOf_none",
+        "members": [
+          "Trjitt.Sbpf.memRegion_disjoint_offsetOf_none._proof_1_4",
+          "Trjitt.Sbpf.memRegion_disjoint_offsetOf_none._proof_1_1",
+          "Trjitt.Sbpf.memRegion_disjoint_offsetOf_none._proof_1_3",
+          "Trjitt.Sbpf.memRegion_disjoint_offsetOf_none._proof_1_2",
+          "Trjitt.Sbpf.memRegion_disjoint_offsetOf_none"
+        ],
+        "nanos": 31377625,
+        "rawHeartbeats": 522620
+      },
+      {
+        "decl": "Trjitt.FastByteSlab.baReadU64LE_write_disjoint",
+        "members": [
+          "Trjitt.FastByteSlab.baReadU64LE_write_disjoint._proof_1_8",
+          "Trjitt.FastByteSlab.baReadU64LE_write_disjoint._proof_1_9",
+          "Trjitt.FastByteSlab.baReadU64LE_write_disjoint._proof_1_7",
+          "Trjitt.FastByteSlab.baReadU64LE_write_disjoint._proof_1_6",
+          "Trjitt.FastByteSlab.baReadU64LE_write_disjoint._proof_1_4",
+          "Trjitt.FastByteSlab.baReadU64LE_write_disjoint._proof_1_5",
+          "Trjitt.FastByteSlab.baReadU64LE_write_disjoint._proof_1_3",
+          "Trjitt.FastByteSlab.baReadU64LE_write_disjoint._proof_1_2",
+          "Trjitt.FastByteSlab.baReadU64LE_write_disjoint._proof_1_1",
+          "Trjitt.FastByteSlab.baReadU64LE_write_disjoint"
+        ],
+        "nanos": 27482124,
+        "rawHeartbeats": 384383
+      },
+      {
+        "decl": "Trjitt.FastByteSlab.baWriteU64LE_get!_out",
+        "members": [
+          "Trjitt.FastByteSlab.baWriteU64LE_get!_out._proof_1_3",
+          "Trjitt.FastByteSlab.baWriteU64LE_get!_out._proof_1_5",
+          "Trjitt.FastByteSlab.baWriteU64LE_get!_out._proof_1_2",
+          "Trjitt.FastByteSlab.baWriteU64LE_get!_out._proof_1_6",
+          "Trjitt.FastByteSlab.baWriteU64LE_get!_out._proof_1_4",
+          "Trjitt.FastByteSlab.baWriteU64LE_get!_out._proof_1_1",
+          "Trjitt.FastByteSlab.baWriteU64LE_get!_out._proof_1_7",
+          "Trjitt.FastByteSlab.baWriteU64LE_get!_out._proof_1_8",
+          "Trjitt.FastByteSlab.baWriteU64LE_get!_out"
+        ],
+        "nanos": 24640000,
+        "rawHeartbeats": 363061
+      },
+      {
+        "decl": "Trjitt.FastByteSlab.baReadU16LE_write_self",
+        "members": [
+          "Trjitt.FastByteSlab.baReadU16LE_write_self._proof_1_7",
+          "Trjitt.FastByteSlab.baReadU16LE_write_self._proof_1_5",
+          "Trjitt.FastByteSlab.baReadU16LE_write_self._proof_1_6",
+          "Trjitt.FastByteSlab.baReadU16LE_write_self._proof_1_4",
+          "Trjitt.FastByteSlab.baReadU16LE_write_self",
+          "Trjitt.FastByteSlab.baReadU16LE_write_self._proof_1_3",
+          "Trjitt.FastByteSlab.baReadU16LE_write_self._proof_1_2",
+          "Trjitt.FastByteSlab.baReadU16LE_write_self._proof_1_1"
+        ],
+        "nanos": 22394916,
+        "rawHeartbeats": 279217
+      },
+      {
+        "decl": "Trjitt.FastByteSlab.u64_toUInt32_byte_sh",
+        "members": [
+          "Trjitt.FastByteSlab.u64_toUInt32_byte_sh._proof_1_5",
+          "Trjitt.FastByteSlab.u64_toUInt32_byte_sh._proof_1_3",
+          "Trjitt.FastByteSlab.u64_toUInt32_byte_sh._proof_1_4",
+          "Trjitt.FastByteSlab.u64_toUInt32_byte_sh._proof_1_2",
+          "Trjitt.FastByteSlab.u64_toUInt32_byte_sh",
+          "Trjitt.FastByteSlab.u64_toUInt32_byte_sh._proof_1_1"
+        ],
+        "nanos": 19393875,
+        "rawHeartbeats": 265906
+      },
+      {
+        "decl": "Trjitt.FastByteSlab.baWriteU32LE_get!_out",
+        "members": [
+          "Trjitt.FastByteSlab.baWriteU32LE_get!_out._proof_1_2",
+          "Trjitt.FastByteSlab.baWriteU32LE_get!_out._proof_1_1",
+          "Trjitt.FastByteSlab.baWriteU32LE_get!_out._proof_1_3",
+          "Trjitt.FastByteSlab.baWriteU32LE_get!_out._proof_1_4",
+          "Trjitt.FastByteSlab.baWriteU32LE_get!_out"
+        ],
+        "nanos": 12853749,
+        "rawHeartbeats": 180303
+      },
+      {
+        "decl": "Trjitt.FastByteSlab.baReadU32LE_write_disjoint",
+        "members": [
+          "Trjitt.FastByteSlab.baReadU32LE_write_disjoint._proof_1_3",
+          "Trjitt.FastByteSlab.baReadU32LE_write_disjoint._proof_1_4",
+          "Trjitt.FastByteSlab.baReadU32LE_write_disjoint._proof_1_2",
+          "Trjitt.FastByteSlab.baReadU32LE_write_disjoint._proof_1_1",
+          "Trjitt.FastByteSlab.baReadU32LE_write_disjoint"
+        ],
+        "nanos": 12169583,
+        "rawHeartbeats": 169320
+      }
+    ]
+  }
+}

@@ -1,0 +1,197 @@
+"""Run from anywhere with Python 3.10+. All outputs stay under the kit."""
+import argparse
+import csv
+import io
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import time
+
+KIT = Path(__file__).resolve().parents[1]
+WORK = KIT / ".lake" / "bench"
+RC = KIT / ".lake" / "rc2"
+FRESH = KIT / ".lake" / "fresh"
+TMP = KIT / ".lake" / "tmp"
+OUT = KIT / "benchmarks" / "results"
+for path in (WORK, RC, TMP, OUT):
+    path.mkdir(exist_ok=True, parents=True)
+
+
+def run(args, *, base=KIT, paths=(), status=0, capture=False):
+    env = dict(os.environ, TMPDIR=str(TMP), LEAN_PATH=os.pathsep.join(map(str, paths)))
+    env.pop("LEAN_SYSROOT", None)
+    p = subprocess.run(args, cwd=base, env=env, text=True,
+                       stdout=subprocess.PIPE if capture else None)
+    if p.returncode != status:
+        raise RuntimeError(f"{args} returned {p.returncode}, expected {status}\n{(p.stdout or '')[-1500:]}")
+    return p.stdout
+
+
+def build(base):
+    if base == RC:
+        for name in ("LeanAudit.lean", "Main.lean", "lakefile.toml"):
+            shutil.copyfile(KIT / name, RC / name)
+        shutil.copytree(KIT / "LeanAudit", RC / "LeanAudit", dirs_exist_ok=True)
+        (RC / "lean-toolchain").write_text("leanprover/lean4:v4.37.0-rc2\n")
+    run(["lake", "build"], base=base)
+    run(["lake", "test"], base=base)
+
+
+def compile_module(src, name, paths, base=KIT):
+    stem = Path(*name.split("."))
+    obj = (WORK / stem).with_suffix(".olean")
+    obj.parent.mkdir(exist_ok=True, parents=True)
+    run(["lean", "-j2", "-R", src, "-o", obj, (src / stem).with_suffix(".lean")],
+        base=base, paths=paths, capture=True)
+
+
+def audit(args, paths=(), base=KIT, status=0):
+    return json.loads(run([base / ".lake/build/bin/lean-audit", "--json", "-", *args],
+                          base=base, paths=paths, status=status, capture=True))
+
+
+def fixtures():
+    for name in ("FixtureBase", "Fixture"):
+        compile_module(KIT / "benchmarks", name, [WORK])
+    a = audit(["--kernel", "--compiled", "--fail-on", "P0", "Fixture", "FixtureBase"],
+              [WORK], status=3)
+    assert [f["rule"] for f in a["findings"]] == ["trust.custom"]
+    assert len(a["kernel"]) == len(a["proofs"]) == 2
+    c = a["compiled"]
+    w, = c["rewrites"]
+    assert "FixtureBase.before" in w["originalCallers"]
+    assert w["corroborated"] == ["Fixture.after"]
+    assert [p["caller"] for p in c["retained"]] == ["Fixture.keep"]
+    assert not audit(["--only", "compiled", "Fixture"], [WORK])["compiled"]["rescans"]
+    f = audit(["--only", "compiled", "--follow", "FixtureBase", "Fixture"], [WORK])
+    path, = f["compiled"]["rescans"]
+    assert [p["owner"] for p in path["path"]] == ["Fixture", "FixtureBase", "FixtureBase"]
+    assert f["compiled"]["selected"] < f["compiled"]["bodies"]
+    assert f["compiled"]["retained"][0]["calls"] == ["FixtureBase.push", "Array.push"]
+    clean = audit(["--ns", "Fixture.consume", "--compiled", "--fail-on", "P0", "Fixture"], [WORK])
+    assert not clean["errors"] and not clean["compiled"]["retained"]
+    g = audit(["--graph", KIT, "LeanAudit", "--artifacts", KIT / ".lake/build/lib/lean"])
+    assert not g["artifacts"]["drift"] and not g["artifacts"]["absent"]
+    print("Compiled fixtures, graph and CI gate passed", flush=True)
+
+
+def snapshot(label, modules, paths, flags, base=KIT, repeats=1):
+    elapsed = []
+    totals = []
+    for _ in range(repeats):
+        start = time.monotonic()
+        r = audit([*flags, *modules], paths, base)
+        elapsed.append(round(time.monotonic() - start, 3))
+        assert not r["errors"]
+        if "--kernel" in flags:
+            assert len(r["kernel"]) == len(r["proofs"]) > 0
+            total = sum(x["rawHeartbeats"] for x in r["kernel"])
+            assert total == sum(x["rawHeartbeats"] for x in r["kernelGroups"])
+            totals.append(total)
+        if label in ("live", "warm"):
+            old = json.loads((KIT / "showcase" / (label + ".json")).read_text())
+            assert all(r[k] == v for k, v in old.items() if k not in ("kernel", "kernelGroups", "compiled")), label
+    (WORK / (label + ".json")).write_text(json.dumps(r))
+    record = {k: r[k] for k in ("leanVersion", "definitions", "irBodies", "compiled", "errors")}
+    record.update(modules=modules, flags=flags, theorems=len(r["proofs"]),
+                  seconds=elapsed, rawHeartbeats=totals, findings=len(r["findings"]))
+    terms = {p["decl"]: p["metrics"] for p in r["proofs"]}
+    record["topTerms"] = [dict(s, metrics=terms[s["decl"]]) for s in r["kernel"][:10]]
+    record["topGroups"] = r["kernelGroups"][:10]
+    print(label, elapsed, totals, flush=True)
+    return record
+
+
+def graph(src, family, artifacts=False):
+    args = ["--graph", src, family]
+    if artifacts:
+        args += ["--artifacts", src / ".lake/build/lib/lean"]
+    # Mixed-version artifacts deliberately exercise the diagnostic exit.
+    g = audit(args, status=1 if family == "Trjitt" and artifacts else 0)
+    (WORK / ("graph-" + family + ".json")).write_text(json.dumps(g))
+    s = g["source"]
+    assert not s["missing"]
+    s["reachable"] = len(s["nodes"])
+    s["zeroSlack"] = sum(n["slack"] == 0 for n in s["nodes"])
+    s["mostDependents"] = [{k: n[k] for k in ("name", "dependents", "slack")}
+                           for n in s.pop("nodes")[:5]]
+    if a := g["artifacts"]:
+        a["absentCount"] = len(a.pop("absent"))
+        assert all("incompatible" in msg for _, msg in a["unreadable"])
+        a["incompatible"] = [n for n, _ in a.pop("unreadable")]
+    return g
+
+
+def proof_experiment():
+    paths = [WORK, FRESH]
+    compile_module(KIT / "benchmarks", "BoundDirect", paths)
+    names = ("Percolator.Verify.AbstractExitGame.bound", "Experiment.boundDirect")
+    samples = []
+    for _ in range(3):
+        r = audit(["--kernel", "--only", "proofs", "Percolator.Verify.AbstractExitGame", "BoundDirect"], paths)
+        assert not r["errors"]
+        groups = {g["decl"]: g for g in r["kernelGroups"]}
+        proofs = {p["decl"]: p for p in r["proofs"]}
+        samples.append([{**groups[n], "axioms": proofs[n]["axioms"],
+                         "ownMetrics": proofs[n]["metrics"]} for n in names])
+        assert groups[names[1]]["rawHeartbeats"] < groups[names[0]]["rawHeartbeats"]
+        assert not proofs[names[1]]["axioms"]
+    (OUT / "proof-comparison.json").write_text(json.dumps(samples, indent=2) + "\n")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--dev", type=Path, default=Path.home() / "dev")
+    parser.add_argument("--fixtures", action="store_true")
+    args = parser.parse_args()
+    build(KIT)
+    fixtures()
+    if args.fixtures:
+        return
+    svm, pc, tr = (args.dev.resolve() / n for n in ("lean-svm", "percolator-lean", "trjitt"))
+    warm = svm / ".lake/build/lib/lean"
+    summary = {"graphs": [graph(svm, "LeanSVM", True), graph(pc, "Percolator"),
+                          graph(tr, "Trjitt", True)]}
+    summary["warm"] = snapshot("warm", ["LeanSVM.SBPF.Peephole", "LeanSVM.Compiler.RegAlloc"],
+                               [warm], ["--compiled"])
+    comp = ["LeanSVM.Compiler." + m for m in
+            ("LowerTrace", "LowerCertificate", "ProgramEndToEnd", "Lower", "CodeGen", "Optimize")]
+    summary["optimizer"] = snapshot("optimizer", comp, [warm],
+                                    ["--only", "compiled", "--follow", "LeanSVM"], repeats=3)
+    assert any(p["path"][0]["slot"]["fn"].endswith(".expandReachableLabels")
+               for p in summary["optimizer"]["compiled"]["rescans"])
+    csv_data = run(["lean", "-j2", "--run", "benchmarks/Reachability.lean"],
+                   paths=[warm], capture=True)
+    assert len(list(csv.DictReader(io.StringIO(csv_data)))) == 48
+    (OUT / "reachability.csv").write_text(csv_data)
+    modules = (KIT / "showcase/modules").read_text().split()
+    run([sys.executable, "showcase/prepare.py", svm, *modules])
+    summary["live"] = snapshot("live", modules, [FRESH],
+                               ["--kernel", "--follow", "LeanSVM"], repeats=3)
+    assert any(p["path"][0]["slot"]["fn"].endswith(".checkAllDecoded")
+               for p in summary["live"]["compiled"]["rescans"])
+    ms = ["Percolator.Verify." + m for m in ("PureTradeCore", "AbstractExitGame",
+          "AbstractSealevelLts", "TypedUnwindStutter", "AbstractJustMustExit", "AbstractEconPotential")]
+    for m in ms:
+        compile_module(pc, m, [WORK, FRESH])
+    summary["percolator"] = snapshot("percolator", ms, [WORK, FRESH],
+                                     ["--kernel", "--compiled"], repeats=3)
+    proof_experiment()
+    build(RC)
+    overlay = WORK / "Trjitt"
+    overlay.mkdir(exist_ok=True)
+    for m in ("AxiomGate", "ElfReloc", "Sbpf", "SbpfSem", "SvmSyscalls"):
+        shutil.copyfile(tr / ".lake/build/lib/lean/Trjitt" / (m + ".olean"), overlay / (m + ".olean"))
+    for m in ("Trjitt.FastBitVec", "Trjitt.FastByteSlab"):
+        compile_module(tr, m, [WORK], base=RC)
+    summary["trjitt"] = snapshot("trjitt", ["Trjitt.FastBitVec", "Trjitt.FastByteSlab",
+        "Trjitt.SbpfSem", "Trjitt.Sbpf"], [WORK], ["--kernel", "--follow", "Trjitt"], RC, 3)
+    (OUT / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n")
+    print("All live checks passed.")
+
+
+if __name__ == "__main__":
+    main()

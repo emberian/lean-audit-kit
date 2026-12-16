@@ -1,0 +1,116 @@
+[
+  [
+    {
+      "decl": "Percolator.Verify.AbstractExitGame.bound",
+      "members": [
+        "Percolator.Verify.AbstractExitGame.bound._proof_1_5",
+        "Percolator.Verify.AbstractExitGame.bound._proof_1_2",
+        "Percolator.Verify.AbstractExitGame.bound._proof_1_4",
+        "Percolator.Verify.AbstractExitGame.bound._proof_1_1",
+        "Percolator.Verify.AbstractExitGame.bound._proof_1_3",
+        "Percolator.Verify.AbstractExitGame.bound"
+      ],
+      "nanos": 21586000,
+      "rawHeartbeats": 245286,
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "ownMetrics": {
+        "capped": false,
+        "dag": 2162,
+        "tree": 9689
+      }
+    },
+    {
+      "decl": "Experiment.boundDirect",
+      "members": [
+        "Experiment.boundDirect"
+      ],
+      "nanos": 2244708,
+      "rawHeartbeats": 16938,
+      "axioms": [],
+      "ownMetrics": {
+        "capped": false,
+        "dag": 2074,
+        "tree": 8884
+      }
+    }
+  ],
+  [
+    {
+      "decl": "Percolator.Verify.AbstractExitGame.bound",
+      "members": [
+        "Percolator.Verify.AbstractExitGame.bound._proof_1_5",
+        "Percolator.Verify.AbstractExitGame.bound._proof_1_2",
+        "Percolator.Verify.AbstractExitGame.bound._proof_1_4",
+        "Percolator.Verify.AbstractExitGame.bound._proof_1_1",
+        "Percolator.Verify.AbstractExitGame.bound._proof_1_3",
+        "Percolator.Verify.AbstractExitGame.bound"
+      ],
+      "nanos": 21186459,
+      "rawHeartbeats": 245286,
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "ownMetrics": {
+        "capped": false,
+        "dag": 2162,
+        "tree": 9689
+      }
+    },
+    {
+      "decl": "Experiment.boundDirect",
+      "members": [
+        "Experiment.boundDirect"
+      ],
+      "nanos": 1725625,
+      "rawHeartbeats": 16938,
+      "axioms": [],
+      "ownMetrics": {
+        "capped": false,
+        "dag": 2074,
+        "tree": 8884
+      }
+    }
+  ],
+  [
+    {
+      "decl": "Percolator.Verify.AbstractExitGame.bound",
+      "members": [
+        "Percolator.Verify.AbstractExitGame.bound._proof_1_5",
+        "Percolator.Verify.AbstractExitGame.bound._proof_1_2",
+        "Percolator.Verify.AbstractExitGame.bound._proof_1_4",
+        "Percolator.Verify.AbstractExitGame.bound._proof_1_1",
+        "Percolator.Verify.AbstractExitGame.bound._proof_1_3",
+        "Percolator.Verify.AbstractExitGame.bound"
+      ],
+      "nanos": 22698625,
+      "rawHeartbeats": 245286,
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "ownMetrics": {
+        "capped": false,
+        "dag": 2162,
+        "tree": 9689
+      }
+    },
+    {
+      "decl": "Experiment.boundDirect",
+      "members": [
+        "Experiment.boundDirect"
+      ],
+      "nanos": 1878500,
+      "rawHeartbeats": 16938,
+      "axioms": [],
+      "ownMetrics": {
+        "capped": false,
+        "dag": 2074,
+        "tree": 8884
+      }
+    }
+  ]
+]

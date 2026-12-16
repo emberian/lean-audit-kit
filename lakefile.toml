@@ -1,0 +1,16 @@
+name = "lean-audit-kit"
+version = "0.2.0"
+testDriver = "AuditTests"
+defaultTargets = ["LeanAudit", "lean-audit"]
+
+[[lean_lib]]
+name = "LeanAudit"
+
+[[lean_exe]]
+name = "lean-audit"
+root = "Main"
+supportInterpreter = true
+
+[[lean_lib]]
+name = "AuditTests"
+roots = ["LeanAudit.Tests"]
