@@ -112,7 +112,7 @@ impl Finder<'_> {
             }
         }
         let path = format!("{}__redundancy_probe", "super::".repeat(self.mods));
-        let exprs: Vec<String> = keys.iter().map(|k| format!("{{ use {path}::{{ViaHash as _, ViaId as _}}; (&&&{path}::H(&{k})).probe_key() }}")).collect();
+        let exprs: Vec<String> = keys.iter().map(|k| format!("{{ #[allow(unused_imports)] use {path}::{{ViaHash as _, ViaId as _}}; (&&&{path}::H(&{k})).probe_key() }}")).collect();
         let text = format!(
             " let __probe = if {path}::on() {{ Some({path}::enter({qual:?}, vec![{}])) }} else {{ None }};",
             exprs.join(", ")

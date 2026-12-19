@@ -1,6 +1,6 @@
 //! rust-audit: the Rust side of lean-audit-kit.
 //!
-//!   rust-audit [--lean DB.json]... [--json OUT] [--md OUT] [--expect FILE] [--top N] PATH...
+//!   rust-audit [--lean DB.json]... [--json OUT] [--md OUT] [--expect FILE] [--baseline OLD.json] [--top N] PATH...
 //!   rust-audit --repo DIR --rev REV [...] PATHSPEC...     analyze files as of a git revision
 //!   rust-audit corpus --repo DIR [--lean DB.json]... FILE      check pinned instances at their revisions
 //!   rust-audit instrument --target NAME... --out DIR FILE...    redundancy probe (see probe.rs)
@@ -116,6 +116,12 @@ fn json(fs: &[Finding]) -> serde_json::Value {
     )
 }
 
+fn key(f: &Finding) -> String {
+    let mut ls: Vec<String> = f.members.iter().map(|m| m.label.clone()).collect();
+    ls.sort();
+    format!("{}|{}", f.class, ls.join(","))
+}
+
 /// Each line `class token...`: some finding of the class mentions every token.
 fn check(fs: &[Finding], spec: &str) -> Vec<String> {
     let mut missing = Vec::new();
@@ -229,6 +235,7 @@ fn main() -> ExitCode {
         return probe::instrument_main(&args[1..]);
     }
     let (mut lean, mut json_out, mut md_out, mut expect, mut repo, mut rev, mut top) = (Vec::new(), None, None, None, None, None, 40usize);
+    let mut baseline: Option<String> = None;
     let mut paths = Vec::new();
     let mut i = 0;
     while i < args.len() {
@@ -245,6 +252,7 @@ fn main() -> ExitCode {
             "--repo" => repo = next(),
             "--rev" => rev = next(),
             "--top" => top = next().and_then(|n| n.parse().ok()).unwrap_or(40),
+            "--baseline" => baseline = next(),
             "--help" | "-h" => {
                 println!("{}", include_str!("main.rs").lines().take(7).map(|l| l.trim_start_matches("//!")).collect::<Vec<_>>().join("\n"));
                 return ExitCode::SUCCESS;
@@ -289,6 +297,27 @@ fn main() -> ExitCode {
     for e in m.parse_errors.iter().take(5) {
         eprintln!("parse error: {e}");
     }
+    // Against a baseline JSON, keep only findings whose class and member labels it lacks.
+    let fs: Vec<Finding> = match &baseline {
+        Some(b) => {
+            let old: std::collections::HashSet<String> = std::fs::read_to_string(b)
+                .ok()
+                .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+                .and_then(|v| v.as_array().cloned())
+                .unwrap_or_default()
+                .iter()
+                .map(|f| {
+                    let mut ls: Vec<String> = f["members"].as_array().cloned().unwrap_or_default().iter().map(|m| m["label"].as_str().unwrap_or("").to_string()).collect();
+                    ls.sort();
+                    format!("{}|{}", f["class"].as_str().unwrap_or(""), ls.join(","))
+                })
+                .collect();
+            let new: Vec<Finding> = fs.into_iter().filter(|f| !old.contains(&key(f))).collect();
+            println!("{} findings new since {b}", new.len());
+            new
+        }
+        None => fs,
+    };
     if let Some(p) = &md_out {
         let _ = std::fs::write(p, markdown(&fs, files.len(), m.fns.len(), top));
     }
