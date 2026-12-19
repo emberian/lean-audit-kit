@@ -19,7 +19,7 @@ structure Member where
   line : Nat
   lines : Nat
   kind : String
-  deriving Inhabited, BEq, ToJson
+  deriving Inhabited, BEq, ToJson, FromJson
 
 structure TwinFinding where
   cls : String
@@ -27,7 +27,7 @@ structure TwinFinding where
   members : Array Member
   evidence : String
   cost : Nat
-  deriving Inhabited, ToJson
+  deriving Inhabited, ToJson, FromJson
 
 def Member.text (m : Member) : String := s!"{m.name} ({m.module}:{m.line}, {m.lines} lines)"
 
@@ -421,7 +421,7 @@ structure Report where
   databases : Array String
   entries : Nat
   findings : Array TwinFinding
-  deriving ToJson
+  deriving ToJson, FromJson
 
 def report (es : Array Entry) (dbs : Array String) : Report :=
   let ex := exactTwins es
@@ -459,6 +459,47 @@ def Report.markdown (r : Report) (perClass := 40) : String := Id.run do
       if f.members.size > 12 then lines := lines.push s!"  - … {f.members.size - 12} more"
     if fs.size > perClass then lines := lines.push s!"- … {fs.size - perClass} more in JSON"
     lines := lines.push ""
+  return String.intercalate "\n" lines.toList
+
+/-! ## Accrual against a baseline -/
+
+/-- A finding is the same cluster when its class and member set agree. -/
+def TwinFinding.key (f : TwinFinding) : String :=
+  f.cls ++ "|" ++ String.intercalate "," ((f.members.map (toString ·.name)).qsort (· < ·)).toList
+
+structure Change where
+  status : String
+  finding : TwinFinding
+  /-- Members absent from every baseline cluster of the class it grew from. -/
+  added : Array Name := #[]
+  deriving ToJson
+
+/-- Clusters that are new since `base`, and old clusters that gained members. -/
+def accrual (base r : Report) : Array Change := Id.run do
+  let keys := base.findings.foldl (fun (s : Std.HashSet String) f => s.insert f.key) {}
+  let mut byMember : Std.HashMap (String × Name) (Array Name) := {}
+  for f in base.findings do
+    let ms := f.members.map (·.name)
+    for m in ms do byMember := byMember.insert (f.cls, m) ((byMember.getD (f.cls, m) #[]) ++ ms)
+  let mut out := #[]
+  for f in r.findings do
+    if keys.contains f.key then continue
+    let old := f.members.filter fun m => byMember.contains (f.cls, m.name)
+    if old.isEmpty then out := out.push ⟨"new", f, f.members.map (·.name)⟩
+    else
+      let known := old.foldl (fun (s : NameSet) m => (byMember.getD (f.cls, m.name) #[]).foldl (·.insert ·) s) {}
+      let added := (f.members.map (·.name)).filter (!known.contains ·)
+      if !added.isEmpty then out := out.push ⟨"grown", f, added⟩
+  return out
+
+def changesMarkdown (cs : Array Change) (base : String) : String := Id.run do
+  let mut lines := #[s!"# Twin clusters new since {base}: {(cs.filter (·.status == "new")).size} new, {(cs.filter (·.status == "grown")).size} grown", ""]
+  for c in cs do
+    let f := c.finding
+    lines := lines.push s!"- **{c.status} {f.cls}: {f.title}** · cost {f.cost} · {f.evidence}"
+    for m in f.members.extract 0 12 do
+      let mark := if c.added.contains m.name then " (added)" else ""
+      lines := lines.push s!"  - `{m.name}` {m.module}:{m.line}{mark}"
   return String.intercalate "\n" lines.toList
 
 /-- Each expectation line is `class token...`: some finding of that class must

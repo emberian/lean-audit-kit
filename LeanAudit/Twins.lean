@@ -376,6 +376,8 @@ structure Db where
   modules : Array Name := #[]
   /-- Modules that could not be imported with the rest (missing artifacts, clashes). -/
   skipped : Array Name := #[]
+  /-- Artifacts left behind by moved or deleted sources, never scanned. -/
+  orphans : Array Name := #[]
   entries : Array Entry := #[]
   deriving Inhabited, ToJson, FromJson
 

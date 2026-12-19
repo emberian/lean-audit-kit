@@ -75,16 +75,26 @@ private def output [ToJson α] (dest? : Option String) (r : α) (summary : Unit 
       let data := (toJson r).compress
       if dest == "-" then IO.println data else IO.FS.writeFile dest (data ++ "\n")
 
-private def twinsUsage := "Usage: lean-audit twins-db OUT.json [--scope PREFIX]... [--modules-from LIBDIR]... [MODULE ...]\n       lean-audit twins OUT.md [--json FILE] [--expect FILE] [--top N] DB.json ..."
+private def twinsUsage := "Usage: lean-audit twins-db OUT.json [--scope PREFIX]... [--modules-from LIBDIR[=SRCDIR]]... [MODULE ...]\n       lean-audit twins OUT.md [--json FILE] [--expect FILE] [--top N] [--baseline REPORT.json [--fail-on-new]] DB.json ..."
 
-/-- Module names of every `.olean` under a library directory. -/
-private partial def modulesUnder (root : System.FilePath) : IO (Array Name) := do
+/-- Module names of every `.olean` under a library directory whose source
+still exists. Lake leaves the artifacts of moved or deleted sources in
+place; scanning them would report each move as a twin. The source root is
+the package directory four levels above `.lake/build/lib/lean`, unless given
+as `LIBDIR=SRCDIR`. -/
+private partial def modulesUnder (spec : String) : IO (Array Name × Array Name) := do
+  let (root, src) := match spec.splitOn "=" with
+    | [l, s] => ((l : System.FilePath), (s : System.FilePath))
+    | _ => ((spec : System.FilePath), ((spec : System.FilePath) / ".." / ".." / ".." / ".."))
   let mut out := #[]
+  let mut orphans := #[]
   for p in ← root.walkDir do
     if p.extension != some "olean" then continue
     let rel := (p.withExtension "").toString.drop (root.toString.length + 1)
-    out := out.push (String.intercalate "." ((rel.toString.splitOn "/").filter (!·.isEmpty))).toName
-  return out.qsort Name.lt
+    let m := (String.intercalate "." ((rel.toString.splitOn "/").filter (!·.isEmpty))).toName
+    if ← (src / (rel.toString ++ ".lean")).pathExists then out := out.push m
+    else orphans := orphans.push m
+  return (out.qsort Name.lt, orphans.qsort Name.lt)
 
 /-- Choose modules that import together. Visit the closure deps-first; a
 module is skipped when its artifact (or an import's) is missing, or when it
@@ -165,11 +175,16 @@ private unsafe def twinsDb (args : List String) : IO UInt32 := do
   let out :: rest := args | IO.eprintln twinsUsage; return 2
   let mut scope : Array Name := #[]
   let mut mods : Array Name := #[]
+  let mut orphans : Array Name := #[]
   let mut rest := rest
   while true do
     match rest with
     | "--scope" :: p :: r => scope := scope.push p.toName; rest := r
-    | "--modules-from" :: d :: r => mods := mods ++ (← modulesUnder d); rest := r
+    | "--modules-from" :: d :: r =>
+      let (found, gone) ← modulesUnder d
+      mods := mods ++ found
+      orphans := orphans ++ gone
+      rest := r
     | m :: r =>
       if m.startsWith "-" then IO.eprintln twinsUsage; return 2
       mods := mods.push m.toName; rest := r
@@ -217,7 +232,8 @@ private unsafe def twinsDb (args : List String) : IO UInt32 := do
     match part? with
     | some part => db := { db with modules := db.modules ++ part.modules, entries := db.entries ++ part.entries }
     | none => skipped := skipped.push m
-  db := { db with skipped := skipped ++ dropped }
+  db := { db with skipped := skipped ++ dropped, orphans }
+  if !orphans.isEmpty then IO.eprintln s!"ignored {orphans.size} artifacts without a source: {orphans.toList.take 30}"
   IO.FS.writeFile out ((toJson db).compress ++ "\n")
   IO.println s!"{db.entries.size} declarations from {db.modules.size} modules -> {out}"
   return 0
@@ -227,6 +243,8 @@ private def twinsReport (args : List String) : IO UInt32 := do
   let mut json : Option String := none
   let mut expect : Option String := none
   let mut top := 40
+  let mut baseline : Option String := none
+  let mut failNew := false
   let mut dbs : Array String := #[]
   let mut rest := rest
   while true do
@@ -234,6 +252,8 @@ private def twinsReport (args : List String) : IO UInt32 := do
     | "--json" :: f :: r => json := some f; rest := r
     | "--expect" :: f :: r => expect := some f; rest := r
     | "--top" :: n :: r => top := n.toNat!; rest := r
+    | "--baseline" :: f :: r => baseline := some f; rest := r
+    | "--fail-on-new" :: r => failNew := true; rest := r
     | f :: r =>
       if f.startsWith "-" then IO.eprintln twinsUsage; return 2
       dbs := dbs.push f; rest := r
@@ -241,7 +261,14 @@ private def twinsReport (args : List String) : IO UInt32 := do
   if dbs.isEmpty then IO.eprintln twinsUsage; return 2
   let es ← Twins.load dbs
   let r := Twins.report es dbs
-  IO.FS.writeFile out (r.markdown top ++ "\n")
+  let mut changed := 0
+  if let some b := baseline then
+    let base : Twins.Report ← IO.ofExcept (Json.parse (← IO.FS.readFile b) >>= fromJson?)
+    let cs := Twins.accrual base r
+    changed := cs.size
+    IO.FS.writeFile out (Twins.changesMarkdown cs b ++ "\n")
+    IO.println s!"{(cs.filter (·.status == "new")).size} new and {(cs.filter (·.status == "grown")).size} grown clusters since {b} -> {out}"
+  else IO.FS.writeFile out (r.markdown top ++ "\n")
   if let some f := json then IO.FS.writeFile f ((toJson r).compress ++ "\n")
   let counts := ["restated", "skeleton", "exact", "near", "affinity", "homonym", "statement"].map fun c =>
     s!"{c} {(r.findings.filter (·.cls == c)).size}"
@@ -251,6 +278,7 @@ private def twinsReport (args : List String) : IO UInt32 := do
     for m in missing do IO.eprintln s!"NOT FLAGGED: {m}"
     if !missing.isEmpty then return 3
     IO.println s!"all expectations in {f} flagged"
+  if failNew && changed > 0 then return 4
   return 0
 
 unsafe def main (args : List String) : IO UInt32 := do

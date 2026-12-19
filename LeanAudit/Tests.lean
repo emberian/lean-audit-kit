@@ -390,6 +390,14 @@ affinity LeanAudit.Fixtures.TwinsA LeanAudit.Fixtures.Other.TwinsB"
       let n := toString m.name
       if n.endsWith "unrelated" || n.endsWith "unrelated2" || (n.splitOn "instRepr").length > 1 then
         throwError "control {n} flagged in {f.text}"
+  -- Accrual: a baseline without `TwinB.triple` sees the helper cluster as new,
+  -- and a rerun against itself sees nothing.
+  let base := Twins.report (db.entries.filter (·.name != `TwinB.triple)) #["base"]
+  let some base := (fromJson? (toJson base) : Except String Twins.Report).toOption | throwError "report JSON"
+  let cs := Twins.accrual base r
+  unless cs.any (fun c => c.status == "new" && c.added.contains `TwinB.triple) do
+    throwError "accrual missed the new twin: {cs.map (·.finding.title)}"
+  unless (Twins.accrual r r).isEmpty do throwError "accrual against itself"
   -- The restated split agrees on operations for the semantic pair.
   let some split := r.findings.find? (·.cls == "restated") | throwError "no split"
   unless (split.evidence.splitOn "agree 100%").length > 1 do throwError "split agreement: {split.evidence}"
