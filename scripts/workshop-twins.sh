@@ -9,6 +9,8 @@ W=${1:-$HOME/dev/dregg-winter-workshop}
 out=${2:-$HOME/.dww-xbus/auditkit}
 audit="$kit/.lake/build/bin/lean-audit"
 wrap=${WRAP:-}
+# The kit's own toolchain (its lean-toolchain), whatever elan's default is.
+export LEAN_SYSROOT=${LEAN_SYSROOT:-$(cd "$kit" && lean --print-prefix)}
 mkdir -p "$out/db"
 lib() { echo "$W/$1/.lake/build/lib/lean"; }
 dsig=$(lib dsig-v2/lean); panzk=$(lib panzk/lean); sl=$(lib solana-lift/lean)
