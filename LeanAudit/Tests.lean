@@ -1,4 +1,5 @@
 import LeanAudit
+import LeanAudit.Fixtures.Other.TwinsB
 
 open Lean Meta LeanAudit
 
@@ -362,6 +363,37 @@ private def checkKernel : MetaM Unit := do
   unless groups.size == 2 && groups[0]!.rawHeartbeats == 23 && groups[0]!.nanos == 30 do
     throwError "nested proof group duplicated or merged by name alone"
 
+/-- Twins over the two fixture modules, with the kit's own modules as
+background for literal and vocabulary rarity. -/
+private def checkTwins : MetaM Unit := do
+  let env ← getEnv
+  let db := Twins.scan env fun m => (`LeanAudit).isPrefixOf m && m != `LeanAudit.Tests
+  let fixture := db.entries.filter fun e => (`LeanAudit.Fixtures).isPrefixOf e.module
+  unless fixture.size >= 20 do throwError "fixture coverage {fixture.size}"
+  -- Round trip through JSON, as databases travel between processes.
+  let some db := (fromJson? (toJson db) : Except String Twins.Db).toOption | throwError "JSON round trip"
+  let r := Twins.report db.entries #["fixture"]
+  let missing := Twins.check r "
+exact TwinA.helper TwinB.triple
+exact TwinA.user TwinB.total
+homonym `Tmpl` TwinA.Tmpl TwinB.Tmpl
+skeleton `compile` TwinA TwinB sound pos
+restated TwinA.Op.eval TwinB.Kind.sym TwinB.Kind.lower
+statement TwinA.sum_twice TwinB.sum_again
+affinity LeanAudit.Fixtures.TwinsA LeanAudit.Fixtures.Other.TwinsB"
+  unless missing.isEmpty do throwError "twins not flagged: {missing}\n{r.markdown}"
+  -- The checker itself must refuse an expectation nothing satisfies.
+  if (Twins.check r "exact TwinA.unrelated TwinB.unrelated2").isEmpty then throwError "checker accepts anything"
+  -- Clean controls: unrelated bodies and the derived instances stay out.
+  for f in r.findings do
+    for m in f.members do
+      let n := toString m.name
+      if n.endsWith "unrelated" || n.endsWith "unrelated2" || (n.splitOn "instRepr").length > 1 then
+        throwError "control {n} flagged in {f.text}"
+  -- The restated split agrees on operations for the semantic pair.
+  let some split := r.findings.find? (·.cls == "restated") | throwError "no split"
+  unless (split.evidence.splitOn "agree 100%").length > 1 do throwError "split agreement: {split.evidence}"
+
 set_option maxHeartbeats 2000000 in
 run_meta do
   checkAlgo
@@ -373,6 +405,7 @@ run_meta do
   checkOwnership
   checkGraph
   checkKernel
+  checkTwins
   logInfo "LeanAudit self-tests passed"
 
 end LeanAudit.Tests

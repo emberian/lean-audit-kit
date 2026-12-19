@@ -1,0 +1,27 @@
+# Instances found in ~/dev/dregg-winter-workshop on 2026-12-18 (checked at workshop bc55bb261).
+# Run: EXPECT=corpus/workshop-lean.expect scripts/workshop-twins.sh
+# Each line: class, then tokens one finding of that class must mention.
+
+# Names defined several times with different meanings
+homonym `Tmpl` Dsig.Sheetpan.Gen Dsig.Compiler.SlabPlan Dreggference.Evm.NodeTmpl Dreggference.Evm.TxSegs Dreggference.Evm.SegCost
+homonym `Coprocessor` Dsig.Spine Dsig.Compiler.SlabCall
+homonym `Target` Dsig.ConcreteSecurity.BinPcsPlan Dsig.ConcreteSecurity.SolanaOpening Dsig.ConcreteSecurity.BinZkPlan
+
+# The same compileE skeleton over two expression types
+skeleton `compileE` SolanaLift.Path Dreggference.Evm cases noPub sound
+
+# One sBPF ALU meaning, restated per lifter (SbpfSem, SymExec, Refine/Ops, LowerAlu64 twice, LowerToSbpf)
+restated Trjitt.Sbpf.AluOp Trjitt.Sbpf.evalAlu64 Trjitt.Decompile.Sym.totalOp SolanaLift.Refine.Ops.fromSvmAluOp SolanaLift.Path.alu64W SolanaLift.Path.alu64Lowered Trjitt.Lcnf.encodeInsnRaw
+restated Trjitt.Sbpf.Insn Trjitt.Sbpf.stepInsn Trjitt.Decompile.Sym.step
+# EVM: Sym's hand tables restate each operation (.plain, .fn, .cost) beside the lowering
+restated Dreggference.Evm.Sym.Op2 Op2.plain Op2.fn Op2.cost Dreggference.Evm.Sym.op2L
+restated Jaune.PlainOp Dreggference.Evm.Sym.Op1.ofPlain Dreggference.Evm.Sym.Op2.ofPlain Dreggference.Evm.Sym.plainStep
+# RISC-V: RvLift's instruction meaning restated by its runner and its lifter
+restated RvLift.Isa.Instr RvLift.Isa.sem RvLift.Run.execI
+
+# Two RISC-V semantics (RvLift.Isa and panzk's Rv64ImGptSpec) share the opcode table
+affinity RvLift.Isa.Decode PanZk.Zkvm.Rv64ImGptSpec
+
+# Transparent link helpers written twice; one sum lemma proved five times
+exact PanZk.Zkvm.TransparentLinks.eqTable PanZk.Zkvm.TransparentMults.eqTable
+statement Dsig.Piop.PointerLink.pl_sumTo_mul_left Dsig.Piop.Twist.sumTo_mul_left

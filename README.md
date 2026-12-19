@@ -1,6 +1,6 @@
 # Lean Audit Kit
 
-Find nested traversals, retained references and short-lived allocations in compiled Lean. Measure kernel replay by theorem or proof shape and check which source modules a build covers. The library and native CLI require only the pinned Lean toolchain. Version 0.3.0 is tested on Lean 4.36.0 and 4.37.0-rc2.
+Find nested traversals, retained references and short-lived allocations in compiled Lean. Measure kernel replay by theorem or proof shape and check which source modules a build covers. Find one meaning written several times across Lake projects. The library and native CLI require only the pinned Lean toolchain. Version 0.4.0 pins Lean 4.37.0-rc2; the 0.3.0 analyses were also tested on 4.36.0.
 
 [Design, measured results and roadmap](DESIGN_AND_RESULTS.md) · [Original rule guide and baseline](REPORT.md)
 
