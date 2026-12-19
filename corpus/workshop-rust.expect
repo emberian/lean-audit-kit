@@ -1,0 +1,34 @@
+# Rust instances in ~/dev/dregg-winter-workshop, each at the revision it held.
+# Run: rust/target/release/rust-audit corpus --repo ~/dev/dregg-winter-workshop \
+#        --lean ~/.dww-xbus/auditkit/db/dsig.json corpus/workshop-rust.expect
+# `@REV PATHSPEC...` opens a section; `=NAME` matches a member's label exactly.
+
+# Eight debug-only whole-segment MLE re-checks on prover paths, deleted in 82a758bfb.
+@82a758bfb^ dsig-v2/crates/dsig-slab/src dsig-v2/crates/dsig-keccak-gkr/src dsig-v2/crates/dsig-binfield/src
+debug.recheck =WordAndCo::prove_in mle_eval_bits
+debug.recheck =SimdWordAndCo::prove_in mle_eval_bits
+debug.recheck =RaggedSimdWordAndCo::prove_in mle_eval_bits
+debug.recheck =BinExtMulCo::prove_in mle_eval_bits
+debug.recheck =SimdBinExtMulCo::prove_in mle_eval_bits
+debug.recheck =IntMulCo::prove_in mle_eval_bits
+debug.recheck =prove_zk_committed_with mle_eval_bits
+
+# The ECFFT isogeny chain rebuilt for every opening a sidecar verifier checked (fixed in 0a7dcedc4).
+@0a7dcedc4^ dsig-v2/crates/dsig-sidecar/src
+hoist.loop =path_twiddles params queries
+
+# SelfShoutCo's rank-3 weight materialized as a 2^qv table (320 MB; fixed in 1d996593e).
+@1d996593e^ dsig-v2/crates/dsig-slab/src
+materialize.outer =SelfShoutCo::weight_table
+
+# At 9c20c8071: the slot receiver rebuilding its plan (and wiring) every verify; GKR and
+# Keccak verifiers building eq tables per layer; per-round allocations in sum-checks;
+# check_witness deciding SlabCircuit.Sat in Rust; the debug-build dense W re-check kept in SelfShoutCo.
+@9c20c8071 dsig-v2/crates/dsig-slab/src dsig-v2/crates/dsig-binfield/src dsig-v2/crates/dsig-keccak-gkr/src dsig-v2/crates/dsig-field/src
+hoist.call =verify_transparent_opened build_plan
+table.loop =verify_zk eq_table
+table.loop =KeccakInPlaceCo::verify_boundaries_in eq_table
+alloc.round =prove_row_sumcheck_gruen
+mirror.cite =LoadedSlabCircuit::check_witness SlabCircuit.Sat
+debug.recheck =SelfShoutCo::prove_in weight_table
+twin.impl WordAndProof BinExtMulProof SimdWordAndProof SimdBinExtMulProof
