@@ -1,4 +1,5 @@
 import LeanAudit.Probe
+import LeanAudit.SpecCoverage
 
 open Lean Meta
 
@@ -279,9 +280,10 @@ private def scan (env : Environment) (fs : Fields) (e : Expr)
       todo := children x ++ todo
   return (used,called)
 
-def auditScope (env : Environment) (decls : Array Name) : MetaM Findings := do
+def auditScope (env : Environment) (decls : Array Name) (single := false) : MetaM Findings := do
+  let mut findings ← SpecCoverage.auditScope env decls
+  if single then return findings
   let fields := fieldsFor env decls
-  let mut findings : Findings := #[]
   let mut arities : Std.HashMap Name Nat := {}
   let mut seeds : Std.HashSet Nat := {}
   for n in decls do

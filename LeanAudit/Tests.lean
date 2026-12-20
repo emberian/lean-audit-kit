@@ -118,6 +118,81 @@ theorem called_multi (n : Nat) (_h1 : n > 0) (_h2 : n < 10) : n = n := rfl
 theorem caller_of_called : 3 = 3 := called_multi 3 (by decide) (by decide)
 end ScopeV5
 
+namespace Coverage
+
+class Unsupported (α : Type) where
+  ok : True
+class Supported (α : Type) where
+  ok : True
+instance : Supported Nat := ⟨trivial⟩
+
+theorem generic (α : Type) [Unsupported α] : True := trivial
+theorem wrongType [Supported Bool] : True := trivial
+theorem concrete [Supported Nat] : True := trivial
+theorem polymorphic (α : Type) [Supported α] : True := trivial
+private theorem internal [Unsupported Nat] : True := trivial
+
+structure Pending (n : Nat) : Type where
+  law : ∀ k, n + k = k + n
+structure Ready (n : Nat) : Type where
+  law : ∀ k, n + k = k + n
+structure Packed : Type where
+  law : True
+structure Data where
+  value : Nat
+
+def copy (n : Nat) (p : Pending n) : Pending n := ⟨p.law⟩
+theorem assumes (n : Nat) (p : Pending n) : n + 2 = 2 + n := p.law 2
+theorem justified (n : Nat) (p : Ready n) : n + 2 = 2 + n := p.law 2
+theorem packedLaw (p : Packed) : True := p.law
+theorem packedExists : Nonempty Packed := ⟨⟨trivial⟩⟩
+theorem plain (d : Data) : d.value = d.value := rfl
+
+structure Block where
+  bytes : ByteArray
+  numSlots : UInt32
+
+def emit (b : UInt8) : Block := ⟨ByteArray.empty.push b, 1⟩
+private abbrev wrap (b : UInt8) := emit b
+private abbrev wrapAgain (b : UInt8) := wrap b
+theorem length (b : UInt8) : (emit b).bytes.size = 1 := rfl
+theorem twice (b : UInt8) : (wrapAgain b).bytes.size + (wrapAgain b).bytes.size = 2 := rfl
+private theorem hidden (b : UInt8) : (emit b).bytes = ByteArray.empty.push b := rfl
+def counted (b : UInt8) : Block := ⟨ByteArray.empty.push b, 1⟩
+theorem slots (b : UInt8) : (counted b).numSlots = 1 := rfl
+
+def maybeValue (n : Nat) : Option Nat := some n
+theorem tag (n : Nat) : (!(maybeValue n).isNone) = true := rfl
+def checked (b : UInt8) := ByteArray.empty.push b
+theorem checkedSize (b : UInt8) : (checked b).size = 1 := rfl
+def mixed (b : UInt8) := ByteArray.empty.push b
+theorem shared (b : UInt8) :
+    let a := mixed b
+    a.size = 1 ∧ a = ByteArray.empty.push b := ⟨rfl, rfl⟩
+
+inductive Op where | a | b | c | d
+def dispatch : Op → Nat
+  | .a => 0 | .b => 1 | .c => 2 | .d => 3
+theorem first : dispatch .a = 0 := by simp [dispatch]
+def selected (op : Op) : Prop := op = .b
+def allowed (op : Op) : Prop := selected op
+theorem second (op : Op) (h : allowed op) : dispatch op = 1 := by
+  change op = .b at h
+  rw [h]
+  rfl
+
+def universal : Op → Nat
+  | .a => 0 | .b => 1 | .c => 2 | .d => 3
+theorem bound (op : Op) : universal op < 4 := by cases op <;> decide
+def tags : Op → Option Nat
+  | .a => some 0 | .b => some 1 | _ => none
+theorem tagOnly : (tags .a).isSome = true := rfl
+end Coverage
+
+-- Both witnesses are outside the reporting namespace.
+private def readyWitness (n : Nat) : Coverage.Ready n := ⟨Nat.add_comm n⟩
+theorem checkedValue (b : UInt8) : Coverage.checked b = ByteArray.empty.push b := rfl
+
 namespace MutV5
 def weakCheck (a b : Bool) : Bool := a && b
 theorem weakCheck_only_a (a b : Bool) : weakCheck a b = true → a = true := by
@@ -568,6 +643,32 @@ private def checkScopeV5 : MetaM Unit := do
   if fs.any (fun f => f.rule == "spec.unwitnessed_premises" && f.decl == ``called_multi) then
     throwError "false positive spec.unwitnessed_premises on clean control:\n{render fs}"
 
+open AuditSeeds.Coverage in
+private def checkSpecCoverage : MetaM Unit := do
+  let r ← audit { ns := `AuditSeeds.Coverage } .proofs
+  unless r.errors.isEmpty do throwError "coverage errors {r.errors}"
+  let expected := [
+    ("spec.uninhabited_class", Severity.P0, ``generic, "Unsupported"),
+    ("spec.uninhabited_class", .P0, ``wrongType, "Supported Bool"),
+    ("spec.record_hypothesis", .P1, ``assumes, "Pending"),
+    ("spec.shape_only_coverage", .P1, ``emit, "2 theorem"),
+    ("spec.shape_only_coverage", .P1, ``counted, "1 theorem"),
+    ("spec.shape_only_coverage", .P1, ``maybeValue, "1 theorem"),
+    ("spec.shape_only_coverage", .P1, ``tags, "1 theorem"),
+    ("spec.missing_ctor_branch", .P2, ``dispatch, "2/4 constructors")]
+  let fs := r.findings.filter fun f => expected.any (fun x => x.1 == f.rule)
+  for (rule, severity, decl, detail) in expected do
+    unless fs.any (fun f => f.rule == rule && f.severity == severity &&
+        f.decl == decl && f.detail.contains detail) do
+      throwError "missing {rule} on {decl} ({detail})\n{render fs}"
+  for n in [``concrete, ``polymorphic, ``justified, ``packedLaw, ``plain, ``checked, ``mixed, ``universal] do
+    if fs.any (·.decl == n) then throwError "unexpected coverage finding for {n}\n{render fs}"
+  unless fs.size == expected.length do throwError "extra coverage findings\n{render fs}"
+  let some branch := fs.find? (·.decl == ``dispatch) | throwError "missing dispatch"
+  unless branch.detail.contains (toString ``Op.c) && branch.detail.contains (toString ``Op.d) do
+    throwError "wrong missing constructors {branch.detail}"
+  discard <| check .proofs ``wrongType ["spec.uninhabited_class"]
+
 open AuditSeeds.MutV5 in
 private def checkMutateV5 : MetaM Unit := do
   let env ← getEnv
@@ -834,6 +935,7 @@ run_meta do
   checkGraph
   checkKernel
   checkScopeV5
+  checkSpecCoverage
   checkMutateV5
   checkBisectV5
   checkRuntimeFreeV5

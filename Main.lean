@@ -463,7 +463,8 @@ unsafe def main (args : List String) : IO UInt32 := do
     let ctx : Core.Context := { fileName := "<lean-audit>", fileMap := default, maxRecDepth := 8192, maxHeartbeats := 0 }
     let (r, _) ← (Meta.MetaM.run' (audit a.scope a.mode {} a.opts)).toIO ctx { env }
     output a.json r (fun _ => r.text)
-    if r.definitions + r.proofs.size + r.irBodies == 0 then
+    -- A proof audit of one definition may find statements outside the selection.
+    if r.definitions + r.proofs.size + r.irBodies == 0 && r.findings.isEmpty then
       IO.eprintln "No matching bodies in the selected modules."
       return 2
     if !r.errors.isEmpty then return 1

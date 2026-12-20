@@ -170,9 +170,9 @@ def audit (scope : Scope) (mode := Mode.all) (limits : ProofHealth.Limits := {})
       | _ => pure ()
     catch ex =>
       r := { r with errors := r.errors.push s!"{n}: {← ex.toMessageData.toString}" }
-  if (mode == .all || mode == .proofs) && scope.only.isNone then
+  if mode == .all || mode == .proofs then
     try
-      let scopeFs ← withCurrHeartbeats <| ProofHealth.auditScope env names
+      let scopeFs ← withCurrHeartbeats <| ProofHealth.auditScope env names (single := scope.only.isSome)
       r := { r with findings := r.findings ++ scopeFs }
     catch ex =>
       r := { r with errors := r.errors.push s!"ProofHealth.auditScope: {← ex.toMessageData.toString}" }
@@ -228,7 +228,7 @@ def namespaceName (s : String) : Name := (s.dropSuffix ".").toString.toName
 
 private def runCommand (scope : Scope) (mode : Mode) : CommandElabM Unit := do
   let r ← liftTermElabM <| audit scope mode
-  if r.definitions + r.proofs.size + r.irBodies == 0 && r.errors.isEmpty then
+  if r.definitions + r.proofs.size + r.irBodies == 0 && r.findings.isEmpty && r.errors.isEmpty then
     throwError "no matching declaration with an available body for this audit"
   logInfo r.text
   for p in r.proofs do

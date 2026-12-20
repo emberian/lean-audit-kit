@@ -52,6 +52,10 @@ Run the module or namespace audit to check joint hypotheses and field usage. A `
 
 `spec.unwitnessed_premises` looks for direct applications supplying the proof arguments in a caller without propositional premises. Indirect uses can escape this scan. `spec.wallpaper` checks projections and use of bound payloads in specification and theorem terms. The zero-based suffix `field1` denotes the second argument after the constructor parameters. `spec.trivial_witness` highlights closed existential statements made entirely from elementary facts. These are prompts for review.
 
+`spec.uninhabited_class` (P0) flags a project class assumption with no registered instances or a closed instance argument that fails synthesis without local assumptions. `spec.record_hypothesis` (P1) flags a record carrying proof fields when no definition or theorem constructs or returns that record without taking it as an argument. Both checks depend on the loaded modules. An absent instance or producer does not prove the type empty.
+
+`spec.shape_only_coverage` (P1) counts public theorem statements that observe only a definition’s size, tag or emptiness. A single use of its value clears the warning. For top-level matches with at least three constructors, `spec.missing_ctor_branch` (P2) lists gaps when behavioral theorems exist and the statements mention some constructors. The scan follows up to two levels of predicates and abbreviations. A universal statement with no named constructors produces no branch warning.
+
 `--mutate` tests up to 16 type-correct variants per definition and 200 overall. It follows downstream proofs in scope and skips cones larger than 512 declarations. The report lists tested definitions and oversized cones. Generated equations are regenerated when possible. A stale equation proof alone cannot kill a variant.
 
 * `killedByKernel` counts rejection of a user proof during direct replay. A different proof might exist.
