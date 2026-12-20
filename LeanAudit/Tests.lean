@@ -98,6 +98,184 @@ theorem usesCustom : True := indirect
 theorem hole : True := sorryAx True false
 theorem allow (a b : Prop) (h : a ↔ b) : a = b := propext h
 
+namespace ScopeV5
+structure WallCfg where
+  active : Nat
+  unused : Bool
+
+theorem wallCfg_active_ok (c : WallCfg) : c.active = c.active := rfl
+theorem fake_sound : 1 + 1 = 2 := rfl
+theorem real_sound (n : Nat) : n + 0 = n := Nat.add_zero n
+
+def TargetPred (n : Nat) : Prop := n = n
+theorem vacuous_multi (n : Nat) (_h1 : n > 10) (_h2 : n < 5) : TargetPred n := rfl
+
+def WitnessedPred (n : Nat) : Prop := n = n
+theorem witnessed_multi (n : Nat) (_h1 : n < 10) (_h2 : n > 0) : WitnessedPred n := rfl
+theorem witness_WitnessedPred : WitnessedPred 3 := rfl
+
+theorem called_multi (n : Nat) (_h1 : n > 0) (_h2 : n < 10) : n = n := rfl
+theorem caller_of_called : 3 = 3 := called_multi 3 (by decide) (by decide)
+end ScopeV5
+
+namespace MutV5
+def weakCheck (a b : Bool) : Bool := a && b
+theorem weakCheck_only_a (a b : Bool) : weakCheck a b = true → a = true := by
+  cases a <;> cases b <;> decide
+
+def strongCheck (a b : Bool) : Bool := a && b
+theorem strongCheck_sound (a b : Bool) : strongCheck a b = true → a = true ∧ b = true := by
+  cases a <;> cases b <;> decide
+
+def chargeCost (x fee : Nat) : Nat := x + fee
+theorem chargeCost_zero_fee (x : Nat) : chargeCost x 0 = x := rfl
+
+def spendBudget (x cost : Nat) : Nat := x - cost
+theorem spendBudget_zero_cost (x : Nat) : spendBudget x 0 = x := rfl
+
+def decStep (x : Nat) : Nat := x - 1
+theorem decStep_one : decStep 1 = 0 := rfl
+end MutV5
+
+namespace BisectV5
+def heavyStep (n : Nat) : Nat := n + 1
+def heavyWrap (n : Nat) : Nat := heavyStep (heavyStep n)
+def unusedWrap (n : Nat) : Nat := n * 2
+
+theorem bisect_unfolded : heavyWrap 3 = 5 := rfl
+theorem bisect_parametric (n : Nat) : unusedWrap n = unusedWrap n := rfl
+theorem bisect_via_lemma_aux : heavyWrap 3 = 5 := rfl
+theorem bisect_via_lemma : heavyWrap 3 = 5 := bisect_via_lemma_aux
+end BisectV5
+
+namespace RuntimeFreeV5
+def scalarAdd (a b : UInt64) : UInt64 := a + b
+def pairBox (a b : Nat) : Nat × Nat := (a, b)
+end RuntimeFreeV5
+
+namespace RatchetV5
+theorem base_ok (n : Nat) : n + 0 = n := Nat.add_zero n
+theorem base_weakened (n : Nat) (_h : n > 0) : n + 0 = n := Nat.add_zero n
+theorem base_extra_ax (n : Nat) : n + 0 = n := by
+  have _ := Classical.em True
+  exact Nat.add_zero n
+end RatchetV5
+
+namespace Semantic
+
+structure Row where
+  active : Nat
+  ignored : Bool
+
+inductive Packet where
+  | ok (good : Nat) (ignored : Nat)
+  | err
+
+def rowOK (r : Row) : Prop := let ⟨a,_⟩ := r; a = 0
+def packetOK (p : Packet) : Prop := match p with | .ok n _ => n = 0 | .err => True
+
+inductive Tag where
+  | tagged (unused : Bool) (value : Nat)
+  | missing
+
+def tagOK (t : Tag) : Prop := Tag.casesOn t (fun _ n => n = 1) False
+
+theorem bogus_nv : ∃ n : Nat, n = 0 ∨ n = 1 := ⟨0,Or.inl rfl⟩
+abbrev Always (_ : Nat) : Prop := True ∨ False
+theorem bogus_true : ∃ n, Always n := ⟨0,Or.inl trivial⟩
+def step (n : Nat) := n+1
+theorem real_nv : ∃ n, step n = 1 := ⟨0,rfl⟩
+
+structure State where
+  mem : Nat → UInt8
+
+def rodataMirror (m : Nat → UInt8) (b : Nat) (a : ByteArray) : Prop :=
+  ∀ k (h : k < a.size), m (b+k) = a[k]
+def region (s : State) (a : ByteArray) : Prop :=
+  (∀ x, x < 100 → s.mem x = 0) ∧ rodataMirror s.mem 8 a
+def ChainExecSpec (s : State) (a : ByteArray) : Prop :=
+  region s a ∧ a.size ≤ 92
+theorem mirror (s : State) (a : ByteArray) (_h : ChainExecSpec s a) : True := trivial
+theorem spill (s : State) (a : ByteArray) (_h : region s a) : True := trivial
+def Bad (n : Nat) := n < 3 ∧ n > 4
+theorem impossible (n : Nat) (_ : Bad n) : True := trivial
+def Settlement (delay : Nat) := 3 + delay ≤ 3
+theorem delayed_settlement (delay : Nat) (_ : Settlement delay) : True := trivial
+theorem explicitZero (n : Nat) (_ : n = 0) : True := trivial
+theorem nondegenerate (n : Nat) (_ : n ≤ 4) : True := trivial
+namespace Domains
+theorem empty (a : Array Nat) (_ : a = #[]) : True := trivial
+theorem emptyList (a : List Nat) (_ : a = []) : True := trivial
+theorem emptyBytes (a : ByteArray) (_ : a = ByteArray.empty) : True := trivial
+theorem emptyStr (a : String) (_ : a = "") : True := trivial
+theorem arr (a : Array Nat) (_ : a.size ≤ 0) : True := trivial
+theorem list (a : List Nat) (_ : a.length ≤ 0) : True := trivial
+theorem str (a : String) (_ : a.length ≤ 0) : True := trivial
+theorem bytes (a : ByteArray) (_ : a.size ≤ 0) : True := trivial
+theorem uni (a : UInt64) (_ : a ≤ 0) : True := trivial
+theorem bits (a : BitVec 32) (_ : a ≤ 0) : True := trivial
+end Domains
+
+theorem forwarded (n : Nat) (_h : n > 5) : True := trivial
+theorem forwarding (n : Nat) (h : n > 5) : True := forwarded n h
+theorem dormant (n : Nat) (_h : n > 2) : True := trivial
+def fromDef : Subtype (fun _ : Nat => True) := ⟨5,dormant 5 (by decide)⟩
+
+@[noinline] def allocDemo (x : Nat) := (x,x)
+@[runtime_free] def rootDemo (x : Nat) := allocDemo (x+1)
+
+def checkHdr (len : Nat) (ok : Bool) : Bool := len == 165 && ok
+theorem checkHdr_weak : checkHdr 165 true = true := by simp [checkHdr]
+theorem checkHdr_half (len : Nat) : checkHdr len false = false := by simp [checkHdr]
+theorem forced (len : Nat) : checkHdr len false = false := by rw [checkHdr.eq_1]; simp
+theorem checkHdr_full (len : Nat) (b : Bool) : checkHdr len b = (len == 165 && b) := by
+  rw [checkHdr.eq_1]
+
+def matched (x : Option (BitVec 8)) : BitVec 8 :=
+  match x with
+  | some a => if a < 2 then a + 1 else a ^^^ 8
+  | none => 1
+theorem matched_test : matched none = 1 := by simp [matched]
+
+def decideOrder (x : UInt32) : Bool := decide (x ≤ 8)
+def result (x : UInt64) : Except Nat UInt64 := .ok (x * 2)
+def someResult (x : Int64) : Option Int64 := .some (x - 1)
+def bits (x y : UInt8) := ((x &&& y) ||| (x ^^^ y)) <<< (x >>> y)
+def branch (b : Bool) := dite (b = true) (fun _ => (1 : UInt16)) (fun _ => 2)
+def choose (b : Bool) : Bool := cond b true false
+def neq (n : Int) := !(n != 2) || n == 1
+
+def compound (x : UInt64) := decide (x < 8 ∧ 0 ≤ x)
+inductive Failure where
+  | rejected
+def noDefault (n : Nat) : Except Failure Nat := .ok n
+def bytesSample := ∀ b : ByteArray, b.size = 0
+def listSample := ∀ l : List Nat, l.length = 0
+def arraySample := ∀ x : Array UInt8, x.size = 0
+def uintSample := ∀ x : UInt64, x ≠ 18446744073709551615
+def bitsSample := ∀ x : BitVec 16, x ≠ 65535
+def intSample := ∀ x : Int64, x ≠ 165
+def conditionalSample := ∀ x : Nat, x < 2 → x = 0
+def trueSample := ∀ x : Nat, x = 0 → x < 2
+def universalSample := ∀ x : Bool, x = false
+def packetSample := ∀ p : Packet, (match p with | .ok .. => false | .err => true) = false
+
+axiom P : Prop
+axiom Q : Prop
+axiom hPQ : P ∧ Q
+theorem both : P ∧ Q := hPQ
+theorem firstOnly : P := hPQ.1
+def AliasP : Prop := P
+theorem aliasOnly : AliasP := hPQ.1
+def Inner (x : Nat) := x > 0
+def Spec (x : Nat) := Inner x
+theorem surface (x : Nat) (_ : Spec x) : True := trivial
+theorem negative (x : Nat) (_ : ¬ Spec x) : True := trivial
+def Flipped (p : Prop) := ¬ p
+theorem higherSign (x : Nat) (_ : Flipped (Spec x)) : True := trivial
+theorem invariant (x : Nat) : Spec x ↔ Spec x := Iff.rfl
+end Semantic
+
 end AuditSeeds
 
 namespace LeanAudit.Tests
@@ -354,14 +532,153 @@ private def checkKernel : MetaM Unit := do
   catch _ => failed := true
   unless failed do throwError "kernel accepted invalid proof"
   let samples : Array KernelProfile.Sample := #[
-    ⟨`a,`M,5,10,#[`a.b,`a.b.c],"refl"⟩, ⟨`a.b,`M,7,10,#[`a.b.c],"refl"⟩,
-    ⟨`a.b.c,`M,11,10,#[],"decide"⟩, ⟨`a.unused,`M,13,10,#[],"decide"⟩]
+    ⟨`a,`M,5,10,#[`a.b,`a.b.c],"refl",#[]⟩, ⟨`a.b,`M,7,10,#[`a.b.c],"refl",#[]⟩,
+    ⟨`a.b.c,`M,11,10,#[],"decide",#[]⟩, ⟨`a.unused,`M,13,10,#[],"decide",#[]⟩]
   let clusters := KernelProfile.clusters samples
   unless clusters.size == 2 && clusters[0]!.rawHeartbeats == 24 && clusters[0]!.hottest == `a.unused &&
       clusters[1]!.rawHeartbeats == 12 do throwError "replay clustering failed"
   let groups := KernelProfile.groups samples
   unless groups.size == 2 && groups[0]!.rawHeartbeats == 23 && groups[0]!.nanos == 30 do
     throwError "nested proof group duplicated or merged by name alone"
+
+open AuditSeeds.ScopeV5 in
+private def checkScopeV5 : MetaM Unit := do
+  let env ← getEnv
+  let decls := #[
+    ``WallCfg, ``wallCfg_active_ok, ``fake_sound, ``real_sound,
+    ``vacuous_multi, ``witnessed_multi, ``witness_WitnessedPred,
+    ``called_multi, ``caller_of_called
+  ]
+  let fs ← ProofHealth.auditScope env decls
+  -- 1. spec.wallpaper: WallCfg.unused flagged (P1), WallCfg.active clean.
+  unless fs.any (fun f => f.rule == "spec.wallpaper" && f.severity == .P1 && f.decl == ``WallCfg.unused) do
+    throwError "missing spec.wallpaper on WallCfg.unused:\n{render fs}"
+  if fs.any (fun f => f.rule == "spec.wallpaper" && f.decl == ``WallCfg.active) then
+    throwError "false positive spec.wallpaper on WallCfg.active:\n{render fs}"
+  -- 2. spec.closed_seed: fake_sound flagged (P2), real_sound clean.
+  unless fs.any (fun f => f.rule == "spec.closed_seed" && f.severity == .P2 && f.decl == ``fake_sound) do
+    throwError "missing spec.closed_seed on fake_sound:\n{render fs}"
+  if fs.any (fun f => f.rule == "spec.closed_seed" && f.decl == ``real_sound) then
+    throwError "false positive spec.closed_seed on real_sound:\n{render fs}"
+  -- 3. spec.unwitnessed_premises: vacuous_multi flagged (P2), a name alone cannot witness a call.
+  unless fs.any (fun f => f.rule == "spec.unwitnessed_premises" && f.severity == .P2 && f.decl == ``vacuous_multi) do
+    throwError "missing spec.unwitnessed_premises on vacuous_multi:\n{render fs}"
+  unless fs.any (fun f => f.rule == "spec.unwitnessed_premises" && f.decl == ``witnessed_multi) do
+    throwError "a naming convention suppressed an unwitnessed premise"
+  if fs.any (fun f => f.rule == "spec.unwitnessed_premises" && f.decl == ``called_multi) then
+    throwError "false positive spec.unwitnessed_premises on clean control:\n{render fs}"
+
+open AuditSeeds.MutV5 in
+private def checkMutateV5 : MetaM Unit := do
+  let env ← getEnv
+  let decls := #[
+    ``weakCheck, ``weakCheck_only_a,
+    ``strongCheck, ``strongCheck_sound,
+    ``chargeCost, ``chargeCost_zero_fee,
+    ``spendBudget, ``spendBudget_zero_cost,
+    ``decStep, ``decStep_one
+  ]
+  let (rep, fs) ← Mutate.run env decls
+  unless rep.totalMutants >= 7 && rep.killedByKernel >= 4 && rep.survived >= 3 do
+    throwError "unexpected mutation counts: total={rep.totalMutants} killed={rep.killedByKernel} survived={rep.survived}\n{render fs}"
+  -- Positive: weakCheck dropAndRight survives; chargeCost dropAddRight survives; spendBudget stagnateSub survives.
+  unless rep.survivors.any (fun s => s.defName == ``weakCheck && s.mutantKind == .dropAndRight &&
+      s.survivingTheorems == #[``weakCheck_only_a]) do
+    throwError "missing weakCheck dropAndRight survivor:\n{rep.text}"
+  unless rep.survivors.any (fun s => s.defName == ``chargeCost && s.mutantKind == .dropAddRight) do
+    throwError "missing chargeCost dropAddRight survivor:\n{rep.text}"
+  unless rep.survivors.any (fun s => s.defName == ``spendBudget && s.mutantKind == .stagnateSub) do
+    throwError "missing spendBudget stagnateSub survivor:\n{rep.text}"
+  -- Clean controls: strongCheck (both drops killed), weakCheck dropAndLeft (killed), decStep (killed).
+  if rep.survivors.any (fun s => s.defName == ``strongCheck || s.defName == ``decStep ||
+      (s.defName == ``weakCheck && s.mutantKind == .dropAndLeft)) then
+    throwError "clean control survived mutation:\n{rep.text}"
+  unless fs.all (fun f => f.severity == .P1 && f.rule == "mutate.survivor") do
+    throwError "bad mutate finding shape:\n{render fs}"
+
+open AuditSeeds.BisectV5 in
+private def checkBisectV5 : MetaM Unit := do
+  let env ← getEnv
+  let some (.thmInfo dUnf) := env.find? ``bisect_unfolded | throwError "missing bisect_unfolded"
+  let bUnf ← KernelProfile.bisectTheorem env dUnf
+  unless bUnf.unfoldedDefs.contains ``heavyWrap do
+    throwError "bisect missed unfolded heavyWrap: {bUnf.unfoldedDefs}"
+  unless bUnf.culprits.any (fun c => c.decl == ``heavyWrap && c.bodySize > 0 && c.callDepth >= 1) do
+    throwError "missing culprit metrics for heavyWrap"
+  unless bUnf.culprits.any (fun c => c.decl == ``heavyStep && c.strictlyRequired &&
+      c.hbOpaque > 0 && c.hbComparison > 0 && c.deltaHeartbeats == bUnf.rawHeartbeats - c.hbComparison) do
+    throwError "no measured transitive probe: {toJson bUnf}"
+  -- Clean control 1: parametric equality does not unfold unusedWrap.
+  let some (.thmInfo dParam) := env.find? ``bisect_parametric | throwError "missing bisect_parametric"
+  let bParam ← KernelProfile.bisectTheorem env dParam
+  unless bParam.unfoldedDefs.isEmpty do
+    throwError "parametric theorem falsely reported unfolded defs: {bParam.unfoldedDefs}"
+  -- Clean control 2: theorem proved via a lemma referencing heavyWrap does not itself unfold heavyWrap.
+  let some (.thmInfo dLem) := env.find? ``bisect_via_lemma | throwError "missing bisect_via_lemma"
+  let bLem ← KernelProfile.bisectTheorem env dLem
+  if bLem.unfoldedDefs.contains ``heavyWrap then
+    throwError "lemma-mediated theorem falsely reported unfolding heavyWrap: {bLem.unfoldedDefs}"
+
+open AuditSeeds.RuntimeFreeV5 in
+private def checkRuntimeFreeV5 : MetaM Unit := do
+  let x : VarId := ⟨1⟩
+  let y : VarId := ⟨2⟩
+  let ret := FnBody.ret (.var y)
+  let mkDecl := fun b => Decl.fdecl `rfTest #[⟨x, false, .object⟩] .object b ⟨none, 3, 20⟩
+  -- Positive: heap ctor, heap scalar box, pap, ap, non-persistent inc.
+  let heapCtor := FnBody.vdecl y .object (.ctor ⟨`Prod.mk, 0, 2, 0, 0⟩ #[.var x, .var x]) ret
+  expect "rf heap ctor" (IRFbip.inspectRuntimeFree (mkDecl heapCtor)) ["ir.heapBox"]
+  let heapScalar := FnBody.vdecl y .object (.box .uint64 x) ret
+  expect "rf heap scalar" (IRFbip.inspectRuntimeFree (mkDecl heapScalar)) ["ir.heapBox"]
+  let papBody := FnBody.vdecl y .object (.pap `Nat.add #[.var x]) ret
+  expect "rf pap" (IRFbip.inspectRuntimeFree (mkDecl papBody)) ["ir.closurePap"]
+  let apBody := FnBody.vdecl y .object (.ap x #[.var x]) ret
+  expect "rf ap" (IRFbip.inspectRuntimeFree (mkDecl apBody)) ["ir.closurePap"]
+  let incBody := FnBody.inc x 1 false false (.ret (.var x))
+  expect "rf inc" (IRFbip.inspectRuntimeFree (mkDecl incBody)) ["ir.rcInc"]
+  -- Clean controls: unboxed enum tag ctor (0,0,0), persistent inc, and compiled scalarAdd.
+  let tagCtor := FnBody.vdecl y .uint8 (.ctor ⟨`Bool.true, 1, 0, 0, 0⟩ #[]) ret
+  expect "rf unboxed tag" (IRFbip.inspectRuntimeFree (mkDecl tagCtor)) []
+  let persInc := FnBody.inc x 1 false true (.ret (.var x))
+  expect "rf persistent inc" (IRFbip.inspectRuntimeFree (mkDecl persInc)) []
+  let cleanScalar ← audit { only := some ``scalarAdd } .fbip {} { runtimeFree := true }
+  expect "rf scalarAdd" cleanScalar.findings []
+  let boxedPair ← audit { only := some ``pairBox } .fbip {} { runtimeFree := true }
+  unless boxedPair.findings.any (fun f => f.severity == .P0 && f.rule == "ir.heapBox") do
+    throwError "missing ir.heapBox on pairBox:\n{render boxedPair.findings}"
+
+open AuditSeeds.RatchetV5 in
+private def checkRatchetV5 : MetaM Unit := do
+  let env ← getEnv
+  let snap ← Ratchet.snapshot env #[] `AuditSeeds.RatchetV5
+  unless snap.entries.size == 3 do
+    throwError "expected 3 RatchetV5 entries, got {snap.entries.size}"
+  -- JSON round-trip
+  let some rtSnap := (fromJson? (toJson snap) : Except String Ratchet.Snapshot).toOption
+    | throwError "Ratchet.Snapshot JSON round-trip failed"
+  -- Clean control: comparing against itself yields 0 findings.
+  let same := Ratchet.compare rtSnap rtSnap
+  unless same.checkedTheorems == 3 && same.findings.isEmpty do
+    throwError "self-ratchet produced findings:\n{same.text}"
+  let some eOk := rtSnap.entries.find? (·.name == ``base_ok) | throwError "missing base_ok"
+  let some eWeak := rtSnap.entries.find? (·.name == ``base_weakened) | throwError "missing base_weakened"
+  let some eAx := rtSnap.entries.find? (·.name == ``base_extra_ax) | throwError "missing base_extra_ax"
+  let base : Ratchet.Snapshot := { entries := #[eOk] }
+  -- 1. Deleted theorem
+  let delRep := Ratchet.compare base { entries := #[] }
+  expect "ratchet deleted" delRep.findings ["ratchet.deleted"]
+  -- 2. Type changed (added Prop premise)
+  let weakAsOk : Ratchet.Entry := { eWeak with name := eOk.name }
+  let chgRep := Ratchet.compare base { entries := #[weakAsOk] }
+  expect "ratchet type_changed" chgRep.findings ["ratchet.type_changed"]
+  unless chgRep.findings[0]!.detail.contains "added Prop premises" do
+    throwError "missing added Prop premises detail: {chgRep.findings[0]!.detail}"
+  -- 3. Axiom widened (Classical.choice entered cone)
+  let axAsOk : Ratchet.Entry := { eAx with name := eOk.name }
+  let axRep := Ratchet.compare base { entries := #[axAsOk] }
+  expect "ratchet axiom_widened" axRep.findings ["ratchet.axiom_widened"]
+  unless axRep.findings[0]!.detail.contains "Classical.choice" do
+    throwError "missing Classical.choice detail: {axRep.findings[0]!.detail}"
 
 /-- Twins over the two fixture modules, with the kit's own modules as
 background for literal and vocabulary rarity. -/
@@ -402,6 +719,109 @@ affinity LeanAudit.Fixtures.TwinsA LeanAudit.Fixtures.Other.TwinsB"
   let some split := r.findings.find? (·.cls == "restated") | throwError "no split"
   unless (split.evidence.splitOn "agree 100%").length > 1 do throwError "split agreement: {split.evidence}"
 
+open AuditSeeds.Semantic in
+private def checkHealth : MetaM Unit := do
+  let env ← getEnv
+  let ns := (env.constants.map₂.toList.map Prod.fst).filter (`AuditSeeds.Semantic).isPrefixOf
+  let fs ← ProofHealth.auditScope env ns.toArray
+  let has := fun rule decl => fs.any fun f => f.rule == rule && f.decl == decl
+  for (rule, positive, negative) in [
+      ("spec.vacuous_cone", [``impossible], [``delayed_settlement,``mirror]),
+      ("spec.domain_collapse", [``delayed_settlement,``mirror], [``spill,``nondegenerate,``explicitZero,``impossible]),
+      ("spec.domain_collapse", [``Domains.arr,``Domains.list,``Domains.str,``Domains.bytes,``Domains.uni,``Domains.bits],
+        [``Domains.empty,``Domains.emptyList,``Domains.emptyBytes,``Domains.emptyStr]),
+      ("spec.wallpaper", [``Row.ignored,``Packet.ok ++ `field1,``Tag.tagged ++ `field0],
+        [``Row.active,``Packet.ok ++ `field0,``Tag.tagged ++ `field1,``State.mem]),
+      ("spec.trivial_witness", [``bogus_nv,``bogus_true], [``real_nv]),
+      ("spec.unwitnessed_premises", [``forwarded,``forwarding], [``dormant])] do
+    unless positive.all (has rule) && !negative.any (has rule) do
+      throwError "bad {rule} set\n{render fs}"
+  unless fs.any (fun f => f.decl == ``mirror && f.detail.contains "every byte") do
+    throwError "expected a byte constraint, not an empty array"
+
+open AuditSeeds.Semantic in
+private def checkSemanticMutants : MetaM Unit := do
+  let env ← getEnv
+  for th in [``forced,``checkHdr_half,``checkHdr_weak,``checkHdr_full] do
+    let (r,fs) ← Mutate.run env #[``checkHdr,th]
+    unless r.totalMutants == 3 && r.totalMutants ==
+        r.killedByKernel + r.killedBySemanticEval + r.survived + r.inconclusive do
+      throwError "mutation accounting: {r.text}"
+    if th == ``checkHdr_full then
+      unless r.survived == 0 && r.killedByKernel == 0 && r.killedBySemanticEval == 3 do
+        throwError "full statement should refute all mutants: {r.text}"
+    else if th == ``checkHdr_weak then
+      unless r.survived == 2 do throwError "ground-only coverage: {r.text}"
+    else
+      unless r.semanticSurvivors.any (·.mutantKind == .negateBool) &&
+          fs.any (·.rule == "mutate.semantic_survivor") do throwError "guard coverage: {r.text}"
+      if th == ``forced && (r.killedByKernel != 0 || r.killedBySemanticEval != 1) then
+        throwError "old equation proof counted as a kill: {r.text}"
+  let (r,_) ← Mutate.run env #[``matched,``matched_test]
+  for k in [Mutate.MutantKind.flipOrder,.swapArithmetic,.dropLeft,.dropRight,.swapBranches,.takeThen,.takeElse] do
+    unless r.survivors.any (·.mutantKind == k) do throwError "missing {k}: {r.text}"
+  for (n,ops) in [(``decideOrder,[Mutate.MutantKind.flipOrder,.negateBool]),
+      (``bits,[.dropLeft,.dropRight]),(``branch,[.swapBranches,.takeThen,.takeElse]),
+      (``noDefault,[.dropResult]),(``result,[.dropResult,.dropRight]),(``someResult,[.dropResult,.swapArithmetic]),
+      (``choose,[.flipLiteral,.swapBranches]),(``neq,[.dropOrLeft,.dropOrRight,.negateBool])] do
+    let .defnInfo d ← getConstInfo n | throwError "missing {n}"
+    let ms ← Mutate.generateMutants d.value 32
+    let valid := ms.filter fun (_,v) =>
+      let name := n ++ `testMut
+      (env.toKernelEnv.addDeclCore 500000 0 (.defnDecl {d with name, value := v, all := [name]}) none).isOk
+    for op in ops do
+      unless valid.any (·.1 == op) do throwError "{n}: missing {op}, got {valid.map Prod.fst}"
+
+  let c ← getConstInfo ``compound
+  unless ((← Mutate.generateMutants c.value!).filter (·.1 == .flipOrder)).size == 2 do
+    throwError "failed to find both order comparisons"
+  for n in [``bytesSample,``listSample,``arraySample,``uintSample,``bitsSample,``intSample,
+      ``conditionalSample,``universalSample,``packetSample,``trueSample] do
+    let found ← Mutate.semanticRefute? (← getConstInfo n).value!
+    if found.isSome == (n == ``trueSample) then throwError "incorrect semantic verdict on {n}"
+
+private def checkTransitiveIR : MetaM Unit := do
+  let report ← audit {only := some ``AuditSeeds.Semantic.rootDemo} .fbip
+  unless report.findings.any (fun f => f.rule == "ir.heapBox" &&
+      f.detail.contains "rootDemo → AuditSeeds.Semantic.allocDemo") do
+    throwError "attribute lost its callee: {report.text}"
+  let x : VarId := ⟨1⟩
+  let ret := FnBody.ret (.var x)
+  let call := fun f => FnBody.vdecl x .object (.fap f #[.var x])
+  let root := body `root (call `helper ret)
+  let mid := body `helper (call `alloc (call `root ret))
+  let run := fun leaf => IRFbip.inspectRuntimeFree root fun n => #[mid,leaf].find? (·.name == n)
+  expect "cycle" (run (body `alloc ret)) []
+  for (rule,leaf) in [
+      ("ir.heapBox",body `alloc (.vdecl x .object (.box .uint64 x) ret)),
+      ("ir.closurePap",body `alloc (.vdecl x .object (.pap `fun1 #[]) ret)),
+      ("ir.closurePap",body `alloc (.vdecl x .object (.ap x #[]) ret)),
+      ("ir.rcInc",body `alloc (.inc x 1 false false ret)),
+      ("ir.heapBox",Decl.extern `alloc #[] .object ⟨[.standard `all "lean_byte_array_push"]⟩)] do
+    let fs := run leaf
+    expect "transitive" fs [rule]
+    unless fs[0]!.detail.contains "root → helper → alloc" do throwError "bad call path: {render fs}"
+
+open AuditSeeds.Semantic in
+private def checkPolarity : MetaM Unit := do
+  let env ← getEnv
+  let snap ← Ratchet.snapshot env #[] `AuditSeeds.Semantic
+  let entry := fun n => (snap.entries.find? (·.name == n)).get!
+  for (n,neg,pos) in [(``surface,true,false),(``negative,false,true),(``higherSign,false,true),(``invariant,true,true)] do
+    let e := entry n
+    unless e.negConeHashes.any (·.1 == ``Inner) == neg && e.posConeHashes.any (·.1 == ``Inner) == pos do
+      throwError "wrong polarity {n}"
+    let change := fun (xs : Ratchet.Cone) => xs.map fun (k,h) => (k, if k == ``Inner then "changed" else h)
+    let c := {e with negConeHashes := change e.negConeHashes, posConeHashes := change e.posConeHashes}
+    let r := Ratchet.compare { entries := #[e] } { entries := #[c] }
+    expect "predicate drift" r.findings ((if neg then ["ratchet.premise_def_changed"] else []) ++
+      (if pos then ["ratchet.post_def_changed"] else []))
+  for (a,b,expected) in [(``firstOnly,``both,["ratchet.strengthened"]),(``both,``firstOnly,["ratchet.weakened"]),
+      (``firstOnly,``aliasOnly,[])] do
+    let r ← Ratchet.compareEnv {entries := #[entry a]} {entries := #[{entry b with name := a}]}
+    expect "direction" r.findings expected
+    if b == ``both && r.findings[0]!.severity != .INFO then throwError "strengthening failed gate"
+
 set_option maxHeartbeats 2000000 in
 run_meta do
   checkAlgo
@@ -413,7 +833,16 @@ run_meta do
   checkOwnership
   checkGraph
   checkKernel
+  checkScopeV5
+  checkMutateV5
+  checkBisectV5
+  checkRuntimeFreeV5
+  checkRatchetV5
   checkTwins
+  checkHealth
+  checkSemanticMutants
+  checkTransitiveIR
+  checkPolarity
   logInfo "LeanAudit self-tests passed"
 
 end LeanAudit.Tests

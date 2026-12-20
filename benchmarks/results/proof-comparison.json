@@ -1,14 +1,14 @@
 [
   [
     {
-      "decl": "Percolator.Verify.AbstractExitGame.bound",
+      "decl": "ExitGame.Verify.AbstractExitGame.bound",
       "members": [
-        "Percolator.Verify.AbstractExitGame.bound._proof_1_5",
-        "Percolator.Verify.AbstractExitGame.bound._proof_1_2",
-        "Percolator.Verify.AbstractExitGame.bound._proof_1_4",
-        "Percolator.Verify.AbstractExitGame.bound._proof_1_1",
-        "Percolator.Verify.AbstractExitGame.bound._proof_1_3",
-        "Percolator.Verify.AbstractExitGame.bound"
+        "ExitGame.Verify.AbstractExitGame.bound._proof_1_5",
+        "ExitGame.Verify.AbstractExitGame.bound._proof_1_2",
+        "ExitGame.Verify.AbstractExitGame.bound._proof_1_4",
+        "ExitGame.Verify.AbstractExitGame.bound._proof_1_1",
+        "ExitGame.Verify.AbstractExitGame.bound._proof_1_3",
+        "ExitGame.Verify.AbstractExitGame.bound"
       ],
       "nanos": 21586000,
       "rawHeartbeats": 245286,
@@ -39,14 +39,14 @@
   ],
   [
     {
-      "decl": "Percolator.Verify.AbstractExitGame.bound",
+      "decl": "ExitGame.Verify.AbstractExitGame.bound",
       "members": [
-        "Percolator.Verify.AbstractExitGame.bound._proof_1_5",
-        "Percolator.Verify.AbstractExitGame.bound._proof_1_2",
-        "Percolator.Verify.AbstractExitGame.bound._proof_1_4",
-        "Percolator.Verify.AbstractExitGame.bound._proof_1_1",
-        "Percolator.Verify.AbstractExitGame.bound._proof_1_3",
-        "Percolator.Verify.AbstractExitGame.bound"
+        "ExitGame.Verify.AbstractExitGame.bound._proof_1_5",
+        "ExitGame.Verify.AbstractExitGame.bound._proof_1_2",
+        "ExitGame.Verify.AbstractExitGame.bound._proof_1_4",
+        "ExitGame.Verify.AbstractExitGame.bound._proof_1_1",
+        "ExitGame.Verify.AbstractExitGame.bound._proof_1_3",
+        "ExitGame.Verify.AbstractExitGame.bound"
       ],
       "nanos": 21186459,
       "rawHeartbeats": 245286,
@@ -77,14 +77,14 @@
   ],
   [
     {
-      "decl": "Percolator.Verify.AbstractExitGame.bound",
+      "decl": "ExitGame.Verify.AbstractExitGame.bound",
       "members": [
-        "Percolator.Verify.AbstractExitGame.bound._proof_1_5",
-        "Percolator.Verify.AbstractExitGame.bound._proof_1_2",
-        "Percolator.Verify.AbstractExitGame.bound._proof_1_4",
-        "Percolator.Verify.AbstractExitGame.bound._proof_1_1",
-        "Percolator.Verify.AbstractExitGame.bound._proof_1_3",
-        "Percolator.Verify.AbstractExitGame.bound"
+        "ExitGame.Verify.AbstractExitGame.bound._proof_1_5",
+        "ExitGame.Verify.AbstractExitGame.bound._proof_1_2",
+        "ExitGame.Verify.AbstractExitGame.bound._proof_1_4",
+        "ExitGame.Verify.AbstractExitGame.bound._proof_1_1",
+        "ExitGame.Verify.AbstractExitGame.bound._proof_1_3",
+        "ExitGame.Verify.AbstractExitGame.bound"
       ],
       "nanos": 22698625,
       "rawHeartbeats": 245286,

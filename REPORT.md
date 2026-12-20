@@ -9,7 +9,7 @@
 | [Warm text](showcase/warm.txt) · [JSON](showcase/warm.json) | 107 | 596 | 15 | 0 | 18 | 62 | 0 |
 | [Five-module text](showcase/live.txt) · [JSON](showcase/live.json) | 259 | 1,066 | 277 | 0 | 22 | 163 | 0 |
 
-The warm run loaded `LeanSVM.SBPF.Peephole` and `LeanSVM.Compiler.RegAlloc` directly from `~/dev/lean-svm/.lake/build/lib/lean`. The warm tree lacked `SBPF.V3Machine`, `SBPF.RequisiteVerifier` and `Verify.SepHeap`. Compiling against it also failed to resolve the implementation of `Hygiene.auditNamespace`. The second run used a consistent build of all five modules and their dependencies in `.lake/fresh`. The two runs overlap and differ in generated IR. Keep their counts separate. Both testbeds stayed read-only.
+The warm run loaded `LeanSVM.SBPF.Peephole` and `LeanSVM.Compiler.RegAlloc` directly from `$SVM_ROOT/.lake/build/lib/lean`. The warm tree lacked `SBPF.V3Machine`, `SBPF.RequisiteVerifier` and `Verify.SepHeap`. Compiling against it also failed to resolve the implementation of `Hygiene.auditNamespace`. The second run used a consistent build of all five modules and their dependencies in `.lake/fresh`. The two runs overlap and differ in generated IR. Keep their counts separate. Both testbeds stayed read-only.
 
 ### What to investigate
 
@@ -31,4 +31,4 @@ The 22 P1 findings comprise 15 loop/search paths and seven non-tail self-calls, 
 
 `lake build` and `lake test` passed on Lean 4.36.0. [Tests.lean](LeanAudit/Tests.lean) checks exact rule multisets on compiled examples, constructed kernel expressions and explicit IR fragments. **30/30 seeded cases matched and 0/27 clean controls raised a finding** in the tested pass. All four command smoke tests passed. This measures the fixture set only.
 
-Run `./showcase/run.sh ~/dev/lean-svm` to build, test, regenerate both reports and check the expected call paths and V3 evidence. The preparation script uses `lean --deps` and `lean -R ... -o ...` with scratch outputs. No detector reads Lean or C source text.
+Run `./showcase/run.sh $SVM_ROOT` to build, test, regenerate both reports and check the expected call paths and V3 evidence. The preparation script uses `lean --deps` and `lean -R ... -o ...` with scratch outputs. No detector reads Lean or C source text.

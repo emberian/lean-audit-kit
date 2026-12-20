@@ -1,6 +1,6 @@
 # Lean Audit Kit
 
-Find nested traversals, retained references and short-lived allocations in compiled Lean. Measure kernel replay by theorem or proof shape and check which source modules a build covers. Find one meaning written several times across Lake projects. The library and native CLI require only the pinned Lean toolchain. Version 0.4.0 pins Lean 4.37.0-rc2; the 0.3.0 analyses were also tested on 4.36.0.
+Find nested traversals, retained references and short-lived allocations in compiled Lean. Measure kernel replay by theorem or proof shape and check which source modules a build covers. Find one meaning written several times across Lake projects. The library and native CLI require only the pinned Lean toolchain. Version 0.6.0 pins Lean 4.37.1; earlier 0.3.0–0.4.0 analyses were tested on 4.36.0 and 4.37.0-rc2.
 
 [Design, measured results and roadmap](DESIGN_AND_RESULTS.md) · [Original rule guide and baseline](REPORT.md)
 
@@ -14,7 +14,7 @@ lake exe lean-audit --graph . LeanAudit --artifacts .lake/build/lib/lean
 python3 benchmarks/run.py --fixtures
 ```
 
-The last command is an optional integration test with two small compiled modules. It requires Python 3.10 or later. To audit another project, build the kit with the **same compiler as its artifacts**. Invoke the binary under that toolchain, with the project's library directories and dependencies in `LEAN_PATH`. Keep the matching `.ir` and `.olean.private` parts alongside the public files. Load only trusted artifacts. Importing extensions may run initializers and kernel replay has no per-theorem timeout.
+The last command exercises compiled fixtures and compares two versions of a contract. It requires Python 3.10 or later. To audit another project, build the kit with the **same compiler as its artifacts**. Invoke the binary under that toolchain, with the project's library directories and dependencies in `LEAN_PATH`. Keep the matching `.ir` and `.olean.private` parts alongside the public files. Load only trusted artifacts. Importing extensions may run initializers and kernel replay has no per-theorem timeout.
 
 ```sh
 export LEAN_PATH="/path/to/project/.lake/build/lib/lean"
@@ -36,10 +36,47 @@ audit=.lake/build/bin/lean-audit
 | `--follow MyProject` | Enable compiled evidence and include already imported helpers under this **module** prefix. Roots stay restricted to named modules. |
 | `--ns Parser.` | Restrict reported roots by declaration prefix. Helpers can still contribute to a path. |
 | `--kernel` | Recheck each selected theorem. JSON includes individual `kernel` samples, `kernelGroups` and `kernelClusters` ranked by raw heartbeats. Divide by 1,000 for Lean's user-facing units. |
+| `--bisect-hotspots` | Enable `--kernel` and bisect the top-5 hottest theorems (`>= 50,000` raw heartbeats) by replacing each candidate definition with a fresh `opaque` declaration in RAM to identify strictly unfolded culprits (`hotspots` and `Sample.unfoldedDefs`). |
+| `--mutate` | Run the in-RAM kernel mutation fuzzer over executable definitions in scope (single-site guard/arithmetic drops checked via fresh-name cone cloning in `Kernel.Environment`) and report `P1 [mutate.survivor]` findings plus `mutate` summary stats. |
+| `--runtime-free`, `--runtime-free-ns PREFIX` | Enable the zero-box / zero-PAP / zero-RC IR gate over post-specialization bodies (`P0 [ir.heapBox]`, `P0 [ir.closurePap]`, `P1 [ir.rcInc]`). |
+| `snapshot OUT.json MODULE ...` | Dump canonical kernel-`Expr` statement hashes, binder counts and transitive axioms for all public theorems and definitions. |
+| `ratchet BASE [CUR_LIBDIR] [--implication] [MODULE ...]` | Compare current `.olean`s (or `CUR_LIBDIR`) against a baseline snapshot JSON (or `BASE_LIBDIR`), flagging `P0 [ratchet.deleted]`, `P0 [ratchet.type_changed]` and `P0 [ratchet.axiom_widened]`. |
 | `--json FILE` or `--json -` | Write the full report to a file alongside console text, or emit just JSON to stdout. |
 | `--fail-on P0` | Exit 3 on P0. P1 includes P0, and P2 includes all ranked findings. Without a gate findings leave the exit status unchanged. |
 
 Exit 0 means the analysis completed. Exit 1 indicates analysis errors. Exit 2 covers argument, import or I/O failures and empty selections. CI should check the exit status even if it also reads JSON.
+
+### Interpreting semantic checks
+
+Run the module or namespace audit to check joint hypotheses and field usage. A `spec.vacuous_cone` finding means the kernel accepted a proof that the premises imply false. A `spec.domain_collapse` finding includes the forced equality or all-zero byte constraint. Search expands project predicates up to three times. It is bounded, so silence gives no guarantee of satisfiability or of a broad domain.
+
+`spec.unwitnessed_premises` looks for direct applications supplying the proof arguments in a caller without propositional premises. Indirect uses can escape this scan. `spec.wallpaper` checks projections and use of bound payloads in specification and theorem terms. The zero-based suffix `field1` denotes the second argument after the constructor parameters. `spec.trivial_witness` highlights closed existential statements made entirely from elementary facts. These are prompts for review.
+
+`--mutate` tests up to 16 type-correct variants per definition and 200 overall. It follows downstream proofs in scope and skips cones larger than 512 declarations. The report lists tested definitions and oversized cones. Generated equations are regenerated when possible. A stale equation proof alone cannot kill a variant.
+
+* `killedByKernel` counts rejection of a user proof during direct replay. A different proof might exist.
+* `killedBySemanticEval` requires a checked refutation of a mutated statement. See `counterexamples` for the sampled arguments.
+* `survived` counts variants for which all selected theorems checked. `semanticSurvivors` identifies the subset that used new proofs or equation handling. Equivalent variants may survive even with complete coverage.
+* `inconclusive` includes the unresolved equation cases in `eqMediatedUnrefuted`. Timeouts cannot establish a kill or survival. The kill rate divides both kill counts by all tested variants.
+
+### Comparing contracts
+
+```sh
+"$audit" snapshot base.json MyProject.Spec
+# After rebuilding the current version
+"$audit" ratchet base.json --implication --fail-on P0 MyProject.Spec
+"$audit" ratchet old/lib/lean new/lib/lean --implication MyProject.Spec
+```
+
+Snapshots preserve the statement and the definitions of reachable project predicates. Negative occurrences contribute to `negConeHashes`, positive occurrences to `posConeHashes`, and equality and equivalence contribute to both. Unchanged statements can trigger `ratchet.premise_def_changed` or `ratchet.post_def_changed`. Old snapshots without these fields use the printed statement for migration. Refresh them to enable predicate comparison.
+
+With `--implication`, the comparator accepts definitional equality and reports `INFO [ratchet.strengthened]` when it proves current implies baseline and cannot prove the reverse. All other changes receive a conservative `ratchet.weakened` review flag, including inconclusive search and equivalence proved in both directions. This gate cannot establish strict logical inequivalence from a timeout. Other referenced constants use the current environment. Deletions and newly introduced axioms remain separate P0s.
+
+### Reading a timing bisect
+
+The profiler tests up to 64 transitive project definitions per hot proof. `hbOpaque` measures the attempted opaque replay. `strictlyRequired` records a type-checking failure after dependent definitions and lemma signatures have been lifted. For those cases the comparison uses a successful replay with a proof argument abstracted, or the entire proof as an upper bound. Check `comparison` and `hbComparison` before attributing a cost. `deltaHeartbeats` is the nonnegative saving from the original replay. Several candidates can affect the same proof argument, so their deltas overlap. `skipped` records unsuccessful setups and resource limits.
+
+The runtime-free check follows direct calls and reports a shortest path to each flagged instruction. Use `@[runtime_free]` on selected definitions or `--runtime-free-ns` to check a namespace. Dynamic calls are reported at their call sites. Unknown external implementations can hide allocations.
 
 ### Nested work and ownership in 0.3.0
 
@@ -88,4 +125,4 @@ Use `LeanAudit.audit` in `MetaM` with a `Scope`, optional `Mode`, `ProofHealth.L
 
 ### Reproducing the study
 
-`python3 benchmarks/run.py --dev ~/dev` expects the three source trees and warm artifacts described in the [study](DESIGN_AND_RESULTS.md). It uses the kit's own build and output directories, including a separate RC2 build, and updates `benchmarks/results/`. The driver compares coverage, proofs and original diagnostic sites (normalizing loop labels and closure categories) with the original snapshots. The synthetic controls have zero unexpected findings or cost paths on the cases checked by `lake test` and the compiled fixtures. Different project revisions can change those results. Use `--fixtures` for a portable smoke test.
+`python3 benchmarks/run.py --dev ~/dev` expects the three source trees and warm artifacts described in the [study](DESIGN_AND_RESULTS.md). Use `--vm-root` and `--exit-root` to disambiguate projects with multiple checkouts. It uses the kit's own build and output directories, including a separate RC2 build, and updates `benchmarks/results/`. The driver compares coverage, proofs and original diagnostic sites (normalizing loop labels and closure categories) with the original snapshots. The synthetic controls have zero unexpected findings or cost paths on the cases checked by `lake test` and the compiled fixtures. Different project revisions can change those results. Use `--fixtures` for a portable smoke test.

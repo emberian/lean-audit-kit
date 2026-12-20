@@ -5,11 +5,11 @@ open Lean
 namespace LeanAudit
 
 inductive Severity where
-  | P0 | P1 | P2
+  | P0 | P1 | P2 | INFO
   deriving Inhabited, BEq, Ord, Repr
 
 instance : ToString Severity where
-  toString | .P0 => "P0" | .P1 => "P1" | .P2 => "P2"
+  toString | .P0 => "P0" | .P1 => "P1" | .P2 => "P2" | .INFO => "INFO"
 instance : ToJson Severity := ⟨fun s => toJson (toString s)⟩
 
 structure Finding where

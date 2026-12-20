@@ -59,7 +59,7 @@ def hidden (env : Environment) (n : Name) : Bool :=
   n.isInternalDetail || derivedInstance n || isAuxRecursor env n || isNoConfusion env n ||
     Meta.isMatcherCore env n || env.isProjectionFn n ||
     match n with
-    | .str _ s => auxSuffixes.contains s || s.startsWith "_"
+    | .str _ s => auxSuffixes.contains s || s.startsWith "_" || s.startsWith "congr_eq_" || (s.startsWith "eq_" && (s.drop 3).toString.toNat?.isSome)
     | _ => true
 
 def kindOf (env : Environment) (n : Name) : ConstantInfo → Option String
@@ -152,6 +152,7 @@ structure Ctx where
   env : Environment
   internal : Name → Bool
   rounds : Nat := 3
+  exactNames : Bool := false
 
 structure Cache where
   names : Std.HashMap (Name × Nat) UInt64 := {}
@@ -210,6 +211,7 @@ partial def inductHash (ctx : Ctx) (c : Name) (r : Nat) (i : InductiveVal) : M U
   return (hs.qsort (· < ·)).foldl mixHash (mix 50 [i.numParams.toUInt64, i.numIndices.toUInt64])
 
 partial def constHash (ctx : Ctx) (self : Name) (r : Nat) (c : Name) : M UInt64 := do
+  if ctx.exactNames then return mixHash 6 (hash c)
   if c == self then return 4
   if isTheorem ctx.env c then return 21
   if !ctx.internal c then return mixHash 6 (hash c)
@@ -219,17 +221,19 @@ partial def constHash (ctx : Ctx) (self : Name) (r : Nat) (c : Name) : M UInt64 
 partial def exprHash (ctx : Ctx) (self : Name) (r : Nat) (depth : Nat) (e : Expr) :
     StateT Local M (UInt64 × Nat) := do
   if let some v := (← get).memo[e]? then return v
-  if depth > 4000 then return (99, 1)
+  if !ctx.exactNames && depth > 4000 then return (99, 1)
   let v ← match e with
     | .bvar i => pure (mixHash 1 i.toUInt64, 1)
     | .fvar _ | .mvar _ => pure (2, 1)
-    | .sort _ => pure (3, 1)
-    | .const c _ => do pure (← constHash ctx self r c, 1)
+    | .sort u => pure (if ctx.exactNames then mixHash 3 (hash u) else 3, 1)
+    | .const c us => do
+      let h ← constHash ctx self r c
+      pure (if ctx.exactNames then mixHash h (hash us) else h, 1)
     | .app f a =>
       let thm := match e.getAppFn with
         | .const c _ => isTheorem ctx.env c
         | _ => false
-      if thm then pure (21, 1) else do
+      if thm && !ctx.exactNames then pure (21, 1) else do
         let (hf, sf) ← exprHash ctx self r (depth+1) f
         let (ha, sa) ← exprHash ctx self r (depth+1) a
         pure (mix 7 [hf, ha], min 100000 (sf + sa + 1))
@@ -258,6 +262,14 @@ partial def exprHash (ctx : Ctx) (self : Name) (r : Nat) (depth : Nat) (e : Expr
     { s with memo := s.memo.insert e v, bag, dag := s.dag + 1 }
   return v
 end
+
+/-- Statement mode retains universe levels, named references and proof
+arguments. Twin discovery continues to erase them for similarity. -/
+def statementHash (env : Environment) (params : List Name) (e : Expr) : UInt64 :=
+  let ls := (List.range params.length).map fun i => Level.param (.num .anonymous i)
+  let e := e.instantiateLevelParams params ls
+  let ctx : Ctx := {env, internal := fun _ => false, exactNames := true}
+  (((exprHash ctx .anonymous 0 0 e).run' {}).run' {}).1
 
 def minhashWidth : Nat := 32
 

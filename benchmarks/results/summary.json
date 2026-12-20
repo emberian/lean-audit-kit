@@ -249,115 +249,115 @@
     {
       "artifacts": null,
       "entries": [
-        "Percolator"
+        "ExitGame"
       ],
-      "family": "Percolator",
+      "family": "ExitGame",
       "leanVersion": "4.36.0",
       "source": {
         "longestChain": [
-          "Percolator.Layout",
-          "Percolator.TypedAccounts",
-          "Percolator.Core.SimpleOps",
-          "Percolator.Core.Dispatch",
-          "Percolator.Verify.TypedChainComposition",
-          "Percolator.Verify.TypedKernelSpecs",
-          "Percolator.Verify.TypedTradeAndLiqSpecs",
-          "Percolator.Verify.TypedToken2022Vault",
-          "Percolator.Verify.TypedVaultSpecs",
-          "Percolator.Verify.TypedVaultWire",
-          "Percolator.Verify.TypedTradeWire3",
-          "Percolator.Verify.TypedTradeWire1",
-          "Percolator.Verify.TypedLiqMeta",
-          "Percolator.Verify.TypedLiqPhases",
-          "Percolator.Verify.TypedLiqMode1",
-          "Percolator.Verify.TypedCoreExactRules",
-          "Percolator.Verify.TypedLiqAdlExports",
-          "Percolator.Verify.TypedLiqForwardHelpers",
-          "Percolator.Verify.TypedLiqMode1Helpers",
-          "Percolator.Verify.TypedLiqMode1StackFrame",
-          "Percolator.Verify.TypedLiqMode1Exists",
-          "Percolator.Verify.TypedLiqMode1Chain",
-          "Percolator.Verify.TypedLiqMultiLegExists",
-          "Percolator.Verify.TypedWithdrawOpenMultiLeg",
-          "Percolator.Verify.AbstractVaultOpenMargin",
-          "Percolator.Verify.AbstractVaultOpenFresh",
-          "Percolator.Verify.AbstractVaultOpenCore",
-          "Percolator.Verify.AbstractVaultOpenTrailBase",
-          "Percolator.Verify.AbstractVaultOpenCpi",
-          "Percolator.Verify.AbstractVaultOpenPay",
-          "Percolator.Verify.AbstractVaultOpenTrailGeom",
-          "Percolator.Verify.AbstractVaultOpenTrailCodec",
-          "Percolator.Verify.AbstractVaultOpenTrailAccess",
-          "Percolator.Verify.AbstractVaultOpenTrailReloc",
-          "Percolator.Verify.AbstractVaultOpenTrailHelpers",
-          "Percolator.Verify.AbstractVaultOpenTrailFresh",
-          "Percolator.Verify.AbstractVaultOpenTrailMeta",
-          "Percolator.Verify.AbstractVaultOpenTrailSpl",
-          "Percolator.Verify.AbstractVaultOpenTrailCallee",
-          "Percolator.Verify.AbstractVaultOpenTrailFinal",
-          "Percolator.Verify.TypedGenesisNonFlatBacking",
-          "Percolator.Verify.TypedPoolBucketBase",
-          "Percolator.Verify.TypedPoolBucketKernels",
-          "Percolator.Verify.TypedPoolBucketT1",
-          "Percolator.Verify.TypedPoolBucketTradeRules",
-          "Percolator.Verify.TypedOiLeRawTradeRules",
-          "Percolator.Verify.TypedOiLeRawTradeCore",
-          "Percolator.Verify.TypedOiLeRawT4Loop",
-          "Percolator.Verify.TypedOiLeRawT4",
-          "Percolator.Verify.TypedOiLeRawTrace",
-          "Percolator.Verify.TypedWindDownPlan",
-          "Percolator.Verify.TypedWindDownReachableAux",
-          "Percolator.Verify.AbstractWindDownBookBase",
-          "Percolator.Verify.AbstractWindDownBookTransport",
-          "Percolator.Verify.AbstractWindDownBookTransport2",
-          "Percolator.Verify.AbstractWindDownBookTransport3",
-          "Percolator.Verify.AbstractWindDownBookKernels1",
-          "Percolator.Verify.AbstractWindDownBookKernels2Aux",
-          "Percolator.Verify.AbstractWindDownBookKernels2",
-          "Percolator.Verify.AbstractWindDownBookKernels3Aux",
-          "Percolator.Verify.AbstractWindDownBookKernels3",
-          "Percolator.Verify.AbstractWindDownBookT1Aux",
-          "Percolator.Verify.AbstractWindDownBookT1Helpers",
-          "Percolator.Verify.AbstractWindDownBookT1Claim",
-          "Percolator.Verify.AbstractWindDownBookT1",
-          "Percolator.Verify.AbstractWindDownBookT2FeeAux",
-          "Percolator.Verify.AbstractWindDownBookT2Fee",
-          "Percolator.Verify.AbstractWindDownBookT2Aux",
-          "Percolator.Verify.AbstractWindDownBookTradeRules",
-          "Percolator.Verify.AbstractWindDownBookTradeCore1",
-          "Percolator.Verify.AbstractWindDownBookTradeCoreOpen",
-          "Percolator.Verify.AbstractWindDownBookTradeCore1M",
-          "Percolator.Verify.AbstractWindDownBookTradeCore23H",
-          "Percolator.Verify.AbstractWindDownBookTradeCore23Aux",
-          "Percolator.Verify.AbstractWindDownBookTradeCore23",
-          "Percolator.Verify.AbstractWindDownBookTradeCoreNet",
-          "Percolator.Verify.AbstractWindDownBookTradeCore",
-          "Percolator.Verify.AbstractWindDownBookT3Commit",
-          "Percolator.Verify.AbstractWindDownBookT3",
-          "Percolator.Verify.AbstractWindDownBookT4LoopAux",
-          "Percolator.Verify.AbstractWindDownBookT4Loop",
-          "Percolator.Verify.AbstractWindDownBookT4CommitAux",
-          "Percolator.Verify.AbstractWindDownBookT4Commit",
-          "Percolator.Verify.AbstractWindDownBookT4Prefix",
-          "Percolator.Verify.AbstractWindDownBookT4",
-          "Percolator.Verify.AbstractWindDownStatusTrace",
-          "Percolator.Verify.AbstractWindDownBookTrace",
-          "Percolator.Verify.AbstractWindDownBookExtractAux",
-          "Percolator.Verify.AbstractWindDownBookExtract",
-          "Percolator.Verify.AbstractWindDownDynActive",
-          "Percolator.Verify.AbstractWindDownDynMarked",
-          "Percolator.Verify.AbstractWindDownDynRefresh",
-          "Percolator.Verify.AbstractWindDownDynProbe",
-          "Percolator.Verify.AbstractWindDownMarginFits",
-          "Percolator.Verify.AbstractWindDownDynPrep",
-          "Percolator.Verify.AbstractWindDownDynStep",
-          "Percolator.Verify.AbstractWindDownDynDrain",
-          "Percolator.Verify.AbstractWindDownGenesisFull",
-          "Percolator.Verify.AbstractWindDownFlatFixture",
-          "Percolator.Verify.AbstractWindDownFlatWitness",
-          "Percolator.Verify.TypedHygieneCheck",
-          "Percolator.Verify.HygieneCheck",
-          "Percolator"
+          "ExitGame.Layout",
+          "ExitGame.TypedAccounts",
+          "ExitGame.Core.SimpleOps",
+          "ExitGame.Core.Dispatch",
+          "ExitGame.Verify.TypedChainComposition",
+          "ExitGame.Verify.TypedKernelSpecs",
+          "ExitGame.Verify.TypedTradeAndLiqSpecs",
+          "ExitGame.Verify.TypedToken2022Vault",
+          "ExitGame.Verify.TypedVaultSpecs",
+          "ExitGame.Verify.TypedVaultWire",
+          "ExitGame.Verify.TypedTradeWire3",
+          "ExitGame.Verify.TypedTradeWire1",
+          "ExitGame.Verify.TypedLiqMeta",
+          "ExitGame.Verify.TypedLiqPhases",
+          "ExitGame.Verify.TypedLiqMode1",
+          "ExitGame.Verify.TypedCoreExactRules",
+          "ExitGame.Verify.TypedLiqAdlExports",
+          "ExitGame.Verify.TypedLiqForwardHelpers",
+          "ExitGame.Verify.TypedLiqMode1Helpers",
+          "ExitGame.Verify.TypedLiqMode1StackFrame",
+          "ExitGame.Verify.TypedLiqMode1Exists",
+          "ExitGame.Verify.TypedLiqMode1Chain",
+          "ExitGame.Verify.TypedLiqMultiLegExists",
+          "ExitGame.Verify.TypedWithdrawOpenMultiLeg",
+          "ExitGame.Verify.AbstractVaultOpenMargin",
+          "ExitGame.Verify.AbstractVaultOpenFresh",
+          "ExitGame.Verify.AbstractVaultOpenCore",
+          "ExitGame.Verify.AbstractVaultOpenTrailBase",
+          "ExitGame.Verify.AbstractVaultOpenCpi",
+          "ExitGame.Verify.AbstractVaultOpenPay",
+          "ExitGame.Verify.AbstractVaultOpenTrailGeom",
+          "ExitGame.Verify.AbstractVaultOpenTrailCodec",
+          "ExitGame.Verify.AbstractVaultOpenTrailAccess",
+          "ExitGame.Verify.AbstractVaultOpenTrailReloc",
+          "ExitGame.Verify.AbstractVaultOpenTrailHelpers",
+          "ExitGame.Verify.AbstractVaultOpenTrailFresh",
+          "ExitGame.Verify.AbstractVaultOpenTrailMeta",
+          "ExitGame.Verify.AbstractVaultOpenTrailSpl",
+          "ExitGame.Verify.AbstractVaultOpenTrailCallee",
+          "ExitGame.Verify.AbstractVaultOpenTrailFinal",
+          "ExitGame.Verify.TypedGenesisNonFlatBacking",
+          "ExitGame.Verify.TypedPoolBucketBase",
+          "ExitGame.Verify.TypedPoolBucketKernels",
+          "ExitGame.Verify.TypedPoolBucketT1",
+          "ExitGame.Verify.TypedPoolBucketTradeRules",
+          "ExitGame.Verify.TypedOiLeRawTradeRules",
+          "ExitGame.Verify.TypedOiLeRawTradeCore",
+          "ExitGame.Verify.TypedOiLeRawT4Loop",
+          "ExitGame.Verify.TypedOiLeRawT4",
+          "ExitGame.Verify.TypedOiLeRawTrace",
+          "ExitGame.Verify.TypedWindDownPlan",
+          "ExitGame.Verify.TypedWindDownReachableAux",
+          "ExitGame.Verify.AbstractWindDownBookBase",
+          "ExitGame.Verify.AbstractWindDownBookTransport",
+          "ExitGame.Verify.AbstractWindDownBookTransport2",
+          "ExitGame.Verify.AbstractWindDownBookTransport3",
+          "ExitGame.Verify.AbstractWindDownBookKernels1",
+          "ExitGame.Verify.AbstractWindDownBookKernels2Aux",
+          "ExitGame.Verify.AbstractWindDownBookKernels2",
+          "ExitGame.Verify.AbstractWindDownBookKernels3Aux",
+          "ExitGame.Verify.AbstractWindDownBookKernels3",
+          "ExitGame.Verify.AbstractWindDownBookT1Aux",
+          "ExitGame.Verify.AbstractWindDownBookT1Helpers",
+          "ExitGame.Verify.AbstractWindDownBookT1Claim",
+          "ExitGame.Verify.AbstractWindDownBookT1",
+          "ExitGame.Verify.AbstractWindDownBookT2FeeAux",
+          "ExitGame.Verify.AbstractWindDownBookT2Fee",
+          "ExitGame.Verify.AbstractWindDownBookT2Aux",
+          "ExitGame.Verify.AbstractWindDownBookTradeRules",
+          "ExitGame.Verify.AbstractWindDownBookTradeCore1",
+          "ExitGame.Verify.AbstractWindDownBookTradeCoreOpen",
+          "ExitGame.Verify.AbstractWindDownBookTradeCore1M",
+          "ExitGame.Verify.AbstractWindDownBookTradeCore23H",
+          "ExitGame.Verify.AbstractWindDownBookTradeCore23Aux",
+          "ExitGame.Verify.AbstractWindDownBookTradeCore23",
+          "ExitGame.Verify.AbstractWindDownBookTradeCoreNet",
+          "ExitGame.Verify.AbstractWindDownBookTradeCore",
+          "ExitGame.Verify.AbstractWindDownBookT3Commit",
+          "ExitGame.Verify.AbstractWindDownBookT3",
+          "ExitGame.Verify.AbstractWindDownBookT4LoopAux",
+          "ExitGame.Verify.AbstractWindDownBookT4Loop",
+          "ExitGame.Verify.AbstractWindDownBookT4CommitAux",
+          "ExitGame.Verify.AbstractWindDownBookT4Commit",
+          "ExitGame.Verify.AbstractWindDownBookT4Prefix",
+          "ExitGame.Verify.AbstractWindDownBookT4",
+          "ExitGame.Verify.AbstractWindDownStatusTrace",
+          "ExitGame.Verify.AbstractWindDownBookTrace",
+          "ExitGame.Verify.AbstractWindDownBookExtractAux",
+          "ExitGame.Verify.AbstractWindDownBookExtract",
+          "ExitGame.Verify.AbstractWindDownDynActive",
+          "ExitGame.Verify.AbstractWindDownDynMarked",
+          "ExitGame.Verify.AbstractWindDownDynRefresh",
+          "ExitGame.Verify.AbstractWindDownDynProbe",
+          "ExitGame.Verify.AbstractWindDownMarginFits",
+          "ExitGame.Verify.AbstractWindDownDynPrep",
+          "ExitGame.Verify.AbstractWindDownDynStep",
+          "ExitGame.Verify.AbstractWindDownDynDrain",
+          "ExitGame.Verify.AbstractWindDownGenesisFull",
+          "ExitGame.Verify.AbstractWindDownFlatFixture",
+          "ExitGame.Verify.AbstractWindDownFlatWitness",
+          "ExitGame.Verify.TypedHygieneCheck",
+          "ExitGame.Verify.HygieneCheck",
+          "ExitGame"
         ],
         "missing": [],
         "outside": [],
@@ -366,27 +366,27 @@
         "zeroSlack": 110,
         "mostDependents": [
           {
-            "name": "Percolator.Layout",
+            "name": "ExitGame.Layout",
             "dependents": 1344,
             "slack": 0
           },
           {
-            "name": "Percolator.Core.Kernels",
+            "name": "ExitGame.Core.Kernels",
             "dependents": 1226,
             "slack": 0
           },
           {
-            "name": "Percolator.TypedAccounts",
+            "name": "ExitGame.TypedAccounts",
             "dependents": 1224,
             "slack": 0
           },
           {
-            "name": "Percolator.Core.SimpleOps",
+            "name": "ExitGame.Core.SimpleOps",
             "dependents": 1222,
             "slack": 0
           },
           {
-            "name": "Percolator.Core.TradeAndLiqOps",
+            "name": "ExitGame.Core.TradeAndLiqOps",
             "dependents": 1221,
             "slack": 0
           }
@@ -961,7 +961,7 @@
       }
     ]
   },
-  "percolator": {
+  "exitGame": {
     "leanVersion": "4.36.0",
     "definitions": 157,
     "irBodies": 106,
@@ -974,12 +974,12 @@
     },
     "errors": [],
     "modules": [
-      "Percolator.Verify.PureTradeCore",
-      "Percolator.Verify.AbstractExitGame",
-      "Percolator.Verify.AbstractSealevelLts",
-      "Percolator.Verify.TypedUnwindStutter",
-      "Percolator.Verify.AbstractJustMustExit",
-      "Percolator.Verify.AbstractEconPotential"
+      "ExitGame.Verify.PureTradeCore",
+      "ExitGame.Verify.AbstractExitGame",
+      "ExitGame.Verify.AbstractSealevelLts",
+      "ExitGame.Verify.TypedUnwindStutter",
+      "ExitGame.Verify.AbstractJustMustExit",
+      "ExitGame.Verify.AbstractEconPotential"
     ],
     "flags": [
       "--kernel",
@@ -999,8 +999,8 @@
     "findings": 30,
     "topTerms": [
       {
-        "decl": "Percolator.Verify.TypedUnwindStutter.stutter_unwind_window_drop._proof_1_1",
-        "moduleName": "Percolator.Verify.TypedUnwindStutter",
+        "decl": "ExitGame.Verify.TypedUnwindStutter.stutter_unwind_window_drop._proof_1_1",
+        "moduleName": "ExitGame.Verify.TypedUnwindStutter",
         "nanos": 7833792,
         "nestedRefs": [],
         "rawHeartbeats": 105684,
@@ -1011,8 +1011,8 @@
         }
       },
       {
-        "decl": "Percolator.Verify.TypedUnwindStutter.stutter_unwind_terminates_within_budget._proof_1_1",
-        "moduleName": "Percolator.Verify.TypedUnwindStutter",
+        "decl": "ExitGame.Verify.TypedUnwindStutter.stutter_unwind_terminates_within_budget._proof_1_1",
+        "moduleName": "ExitGame.Verify.TypedUnwindStutter",
         "nanos": 8043709,
         "nestedRefs": [],
         "rawHeartbeats": 100913,
@@ -1023,8 +1023,8 @@
         }
       },
       {
-        "decl": "_private.Percolator.Verify.AbstractJustMustExit.0.Percolator.Verify.AbstractJustMustExit.liveness_by_rank._proof_1_7",
-        "moduleName": "Percolator.Verify.AbstractJustMustExit",
+        "decl": "_private.ExitGame.Verify.AbstractJustMustExit.0.ExitGame.Verify.AbstractJustMustExit.liveness_by_rank._proof_1_7",
+        "moduleName": "ExitGame.Verify.AbstractJustMustExit",
         "nanos": 7586916,
         "nestedRefs": [],
         "rawHeartbeats": 100795,
@@ -1035,8 +1035,8 @@
         }
       },
       {
-        "decl": "Percolator.Verify.AbstractEconPotential.econ_adaptive_coalition_grief_repellent_trace._proof_1_3",
-        "moduleName": "Percolator.Verify.AbstractEconPotential",
+        "decl": "ExitGame.Verify.AbstractEconPotential.econ_adaptive_coalition_grief_repellent_trace._proof_1_3",
+        "moduleName": "ExitGame.Verify.AbstractEconPotential",
         "nanos": 6648667,
         "nestedRefs": [],
         "rawHeartbeats": 80344,
@@ -1047,8 +1047,8 @@
         }
       },
       {
-        "decl": "_private.Percolator.Verify.AbstractJustMustExit.0.Percolator.Verify.AbstractJustMustExit.rank_lt_of_lexDec._proof_1_1",
-        "moduleName": "Percolator.Verify.AbstractJustMustExit",
+        "decl": "_private.ExitGame.Verify.AbstractJustMustExit.0.ExitGame.Verify.AbstractJustMustExit.rank_lt_of_lexDec._proof_1_1",
+        "moduleName": "ExitGame.Verify.AbstractJustMustExit",
         "nanos": 5998458,
         "nestedRefs": [],
         "rawHeartbeats": 77948,
@@ -1059,8 +1059,8 @@
         }
       },
       {
-        "decl": "Percolator.Verify.TypedUnwindStutter.stutter_unwind_terminates_within_budget._proof_1_2",
-        "moduleName": "Percolator.Verify.TypedUnwindStutter",
+        "decl": "ExitGame.Verify.TypedUnwindStutter.stutter_unwind_terminates_within_budget._proof_1_2",
+        "moduleName": "ExitGame.Verify.TypedUnwindStutter",
         "nanos": 6675250,
         "nestedRefs": [],
         "rawHeartbeats": 77283,
@@ -1071,8 +1071,8 @@
         }
       },
       {
-        "decl": "_private.Percolator.Verify.AbstractJustMustExit.0.Percolator.Verify.AbstractJustMustExit.liveness_by_rank._proof_1_8",
-        "moduleName": "Percolator.Verify.AbstractJustMustExit",
+        "decl": "_private.ExitGame.Verify.AbstractJustMustExit.0.ExitGame.Verify.AbstractJustMustExit.liveness_by_rank._proof_1_8",
+        "moduleName": "ExitGame.Verify.AbstractJustMustExit",
         "nanos": 5584917,
         "nestedRefs": [],
         "rawHeartbeats": 74612,
@@ -1083,8 +1083,8 @@
         }
       },
       {
-        "decl": "Percolator.Verify.AbstractEconPotential.econ_adaptive_coalition_grief_repellent_trace._proof_1_4",
-        "moduleName": "Percolator.Verify.AbstractEconPotential",
+        "decl": "ExitGame.Verify.AbstractEconPotential.econ_adaptive_coalition_grief_repellent_trace._proof_1_4",
+        "moduleName": "ExitGame.Verify.AbstractEconPotential",
         "nanos": 5553333,
         "nestedRefs": [],
         "rawHeartbeats": 72076,
@@ -1095,8 +1095,8 @@
         }
       },
       {
-        "decl": "Percolator.Verify.AbstractExitGame.bound._proof_1_5",
-        "moduleName": "Percolator.Verify.AbstractExitGame",
+        "decl": "ExitGame.Verify.AbstractExitGame.bound._proof_1_5",
+        "moduleName": "ExitGame.Verify.AbstractExitGame",
         "nanos": 4900625,
         "nestedRefs": [],
         "rawHeartbeats": 59472,
@@ -1107,8 +1107,8 @@
         }
       },
       {
-        "decl": "Percolator.Verify.AbstractEconPotential.econ_no_arbitrage_potential_bound._proof_1_1",
-        "moduleName": "Percolator.Verify.AbstractEconPotential",
+        "decl": "ExitGame.Verify.AbstractEconPotential.econ_no_arbitrage_potential_bound._proof_1_1",
+        "moduleName": "ExitGame.Verify.AbstractEconPotential",
         "nanos": 4828083,
         "nestedRefs": [],
         "rawHeartbeats": 57662,
@@ -1121,100 +1121,100 @@
     ],
     "topGroups": [
       {
-        "decl": "Percolator.Verify.AbstractExitGame.bound",
+        "decl": "ExitGame.Verify.AbstractExitGame.bound",
         "members": [
-          "Percolator.Verify.AbstractExitGame.bound._proof_1_5",
-          "Percolator.Verify.AbstractExitGame.bound._proof_1_2",
-          "Percolator.Verify.AbstractExitGame.bound._proof_1_4",
-          "Percolator.Verify.AbstractExitGame.bound._proof_1_1",
-          "Percolator.Verify.AbstractExitGame.bound._proof_1_3",
-          "Percolator.Verify.AbstractExitGame.bound"
+          "ExitGame.Verify.AbstractExitGame.bound._proof_1_5",
+          "ExitGame.Verify.AbstractExitGame.bound._proof_1_2",
+          "ExitGame.Verify.AbstractExitGame.bound._proof_1_4",
+          "ExitGame.Verify.AbstractExitGame.bound._proof_1_1",
+          "ExitGame.Verify.AbstractExitGame.bound._proof_1_3",
+          "ExitGame.Verify.AbstractExitGame.bound"
         ],
         "nanos": 21196874,
         "rawHeartbeats": 245286
       },
       {
-        "decl": "Percolator.Verify.AbstractEconPotential.econ_adaptive_coalition_grief_repellent_trace",
+        "decl": "ExitGame.Verify.AbstractEconPotential.econ_adaptive_coalition_grief_repellent_trace",
         "members": [
-          "Percolator.Verify.AbstractEconPotential.econ_adaptive_coalition_grief_repellent_trace._proof_1_3",
-          "Percolator.Verify.AbstractEconPotential.econ_adaptive_coalition_grief_repellent_trace._proof_1_4",
-          "Percolator.Verify.AbstractEconPotential.econ_adaptive_coalition_grief_repellent_trace._proof_1_2",
-          "Percolator.Verify.AbstractEconPotential.econ_adaptive_coalition_grief_repellent_trace._proof_1_1",
-          "Percolator.Verify.AbstractEconPotential.econ_adaptive_coalition_grief_repellent_trace"
+          "ExitGame.Verify.AbstractEconPotential.econ_adaptive_coalition_grief_repellent_trace._proof_1_3",
+          "ExitGame.Verify.AbstractEconPotential.econ_adaptive_coalition_grief_repellent_trace._proof_1_4",
+          "ExitGame.Verify.AbstractEconPotential.econ_adaptive_coalition_grief_repellent_trace._proof_1_2",
+          "ExitGame.Verify.AbstractEconPotential.econ_adaptive_coalition_grief_repellent_trace._proof_1_1",
+          "ExitGame.Verify.AbstractEconPotential.econ_adaptive_coalition_grief_repellent_trace"
         ],
         "nanos": 20184750,
         "rawHeartbeats": 243454
       },
       {
-        "decl": "Percolator.Verify.TypedUnwindStutter.stutter_unwind_terminates_within_budget",
+        "decl": "ExitGame.Verify.TypedUnwindStutter.stutter_unwind_terminates_within_budget",
         "members": [
-          "Percolator.Verify.TypedUnwindStutter.stutter_unwind_terminates_within_budget._proof_1_1",
-          "Percolator.Verify.TypedUnwindStutter.stutter_unwind_terminates_within_budget._proof_1_2",
-          "Percolator.Verify.TypedUnwindStutter.stutter_unwind_terminates_within_budget"
+          "ExitGame.Verify.TypedUnwindStutter.stutter_unwind_terminates_within_budget._proof_1_1",
+          "ExitGame.Verify.TypedUnwindStutter.stutter_unwind_terminates_within_budget._proof_1_2",
+          "ExitGame.Verify.TypedUnwindStutter.stutter_unwind_terminates_within_budget"
         ],
         "nanos": 15080376,
         "rawHeartbeats": 182046
       },
       {
-        "decl": "Percolator.Verify.TypedUnwindStutter.stutter_unwind_window_drop",
+        "decl": "ExitGame.Verify.TypedUnwindStutter.stutter_unwind_window_drop",
         "members": [
-          "Percolator.Verify.TypedUnwindStutter.stutter_unwind_window_drop._proof_1_1",
-          "Percolator.Verify.TypedUnwindStutter.stutter_unwind_window_drop._proof_1_2",
-          "Percolator.Verify.TypedUnwindStutter.stutter_unwind_window_drop"
+          "ExitGame.Verify.TypedUnwindStutter.stutter_unwind_window_drop._proof_1_1",
+          "ExitGame.Verify.TypedUnwindStutter.stutter_unwind_window_drop._proof_1_2",
+          "ExitGame.Verify.TypedUnwindStutter.stutter_unwind_window_drop"
         ],
         "nanos": 12355708,
         "rawHeartbeats": 159676
       },
       {
-        "decl": "_private.Percolator.Verify.AbstractJustMustExit.0.Percolator.Verify.AbstractJustMustExit.rank_lt_of_lexDec",
+        "decl": "_private.ExitGame.Verify.AbstractJustMustExit.0.ExitGame.Verify.AbstractJustMustExit.rank_lt_of_lexDec",
         "members": [
-          "_private.Percolator.Verify.AbstractJustMustExit.0.Percolator.Verify.AbstractJustMustExit.rank_lt_of_lexDec._proof_1_1",
-          "_private.Percolator.Verify.AbstractJustMustExit.0.Percolator.Verify.AbstractJustMustExit.rank_lt_of_lexDec._proof_1_2",
-          "_private.Percolator.Verify.AbstractJustMustExit.0.Percolator.Verify.AbstractJustMustExit.rank_lt_of_lexDec"
+          "_private.ExitGame.Verify.AbstractJustMustExit.0.ExitGame.Verify.AbstractJustMustExit.rank_lt_of_lexDec._proof_1_1",
+          "_private.ExitGame.Verify.AbstractJustMustExit.0.ExitGame.Verify.AbstractJustMustExit.rank_lt_of_lexDec._proof_1_2",
+          "_private.ExitGame.Verify.AbstractJustMustExit.0.ExitGame.Verify.AbstractJustMustExit.rank_lt_of_lexDec"
         ],
         "nanos": 10378583,
         "rawHeartbeats": 132091
       },
       {
-        "decl": "_private.Percolator.Verify.AbstractJustMustExit.0.Percolator.Verify.AbstractJustMustExit.liveness_by_rank._proof_1_7",
+        "decl": "_private.ExitGame.Verify.AbstractJustMustExit.0.ExitGame.Verify.AbstractJustMustExit.liveness_by_rank._proof_1_7",
         "members": [
-          "_private.Percolator.Verify.AbstractJustMustExit.0.Percolator.Verify.AbstractJustMustExit.liveness_by_rank._proof_1_7"
+          "_private.ExitGame.Verify.AbstractJustMustExit.0.ExitGame.Verify.AbstractJustMustExit.liveness_by_rank._proof_1_7"
         ],
         "nanos": 7586916,
         "rawHeartbeats": 100795
       },
       {
-        "decl": "Percolator.Verify.TypedUnwindStutter.stutter_unwind_monotone",
+        "decl": "ExitGame.Verify.TypedUnwindStutter.stutter_unwind_monotone",
         "members": [
-          "Percolator.Verify.TypedUnwindStutter.stutter_unwind_monotone._proof_1_2",
-          "Percolator.Verify.TypedUnwindStutter.stutter_unwind_monotone._proof_1_1",
-          "Percolator.Verify.TypedUnwindStutter.stutter_unwind_monotone"
+          "ExitGame.Verify.TypedUnwindStutter.stutter_unwind_monotone._proof_1_2",
+          "ExitGame.Verify.TypedUnwindStutter.stutter_unwind_monotone._proof_1_1",
+          "ExitGame.Verify.TypedUnwindStutter.stutter_unwind_monotone"
         ],
         "nanos": 7156416,
         "rawHeartbeats": 78579
       },
       {
-        "decl": "_private.Percolator.Verify.AbstractJustMustExit.0.Percolator.Verify.AbstractJustMustExit.liveness_by_rank._proof_1_8",
+        "decl": "_private.ExitGame.Verify.AbstractJustMustExit.0.ExitGame.Verify.AbstractJustMustExit.liveness_by_rank._proof_1_8",
         "members": [
-          "_private.Percolator.Verify.AbstractJustMustExit.0.Percolator.Verify.AbstractJustMustExit.liveness_by_rank._proof_1_8"
+          "_private.ExitGame.Verify.AbstractJustMustExit.0.ExitGame.Verify.AbstractJustMustExit.liveness_by_rank._proof_1_8"
         ],
         "nanos": 5584917,
         "rawHeartbeats": 74612
       },
       {
-        "decl": "Percolator.Verify.AbstractEconPotential.econ_no_arbitrage_potential_bound",
+        "decl": "ExitGame.Verify.AbstractEconPotential.econ_no_arbitrage_potential_bound",
         "members": [
-          "Percolator.Verify.AbstractEconPotential.econ_no_arbitrage_potential_bound._proof_1_1",
-          "Percolator.Verify.AbstractEconPotential.econ_no_arbitrage_potential_bound"
+          "ExitGame.Verify.AbstractEconPotential.econ_no_arbitrage_potential_bound._proof_1_1",
+          "ExitGame.Verify.AbstractEconPotential.econ_no_arbitrage_potential_bound"
         ],
         "nanos": 5252208,
         "rawHeartbeats": 62116
       },
       {
-        "decl": "_private.Percolator.Verify.AbstractJustMustExit.0.Percolator.Verify.AbstractJustMustExit.rank_le_of_le",
+        "decl": "_private.ExitGame.Verify.AbstractJustMustExit.0.ExitGame.Verify.AbstractJustMustExit.rank_le_of_le",
         "members": [
-          "_private.Percolator.Verify.AbstractJustMustExit.0.Percolator.Verify.AbstractJustMustExit.rank_le_of_le._proof_1_1",
-          "_private.Percolator.Verify.AbstractJustMustExit.0.Percolator.Verify.AbstractJustMustExit.rank_le_of_le"
+          "_private.ExitGame.Verify.AbstractJustMustExit.0.ExitGame.Verify.AbstractJustMustExit.rank_le_of_le._proof_1_1",
+          "_private.ExitGame.Verify.AbstractJustMustExit.0.ExitGame.Verify.AbstractJustMustExit.rank_le_of_le"
         ],
         "nanos": 4395750,
         "rawHeartbeats": 55684

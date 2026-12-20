@@ -1,6 +1,6 @@
 # Rust instances in ~/dev/dregg-winter-workshop, each at the revision it held.
 # Run: rust/target/release/rust-audit corpus --repo ~/dev/dregg-winter-workshop \
-#        --lean ~/.dww-xbus/auditkit/db/dsig.json corpus/workshop-rust.expect
+#        --lean .lake/workshop/db/dsig.json corpus/workshop-rust.expect
 # `@REV PATHSPEC...` opens a section; `=NAME` matches a member's label exactly.
 
 # Eight debug-only whole-segment MLE re-checks on prover paths, deleted in 82a758bfb.

@@ -6,7 +6,7 @@
 set -euo pipefail
 kit=$(cd "$(dirname "$0")/.." && pwd)
 W=${1:-$HOME/dev/dregg-winter-workshop}
-out=${2:-$HOME/.dww-xbus/auditkit}
+out=${2:-$kit/.lake/workshop}
 audit="$kit/.lake/build/bin/lean-audit"
 wrap=${WRAP:-}
 # The kit's own toolchain (its lean-toolchain), whatever elan's default is.

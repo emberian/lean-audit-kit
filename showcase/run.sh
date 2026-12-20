@@ -1,7 +1,7 @@
 #!/bin/bash
 # Run from the scratch package root. Never invoke Lake inside the testbed.
 set -euo pipefail
-svm=${1:-"$HOME/dev/lean-svm"}
+svm=${1:-${SVM_ROOT:?Pass the project directory or set SVM_ROOT}}
 read -r -a modules < showcase/modules
 lake build
 lake test

@@ -1,5 +1,5 @@
 name = "lean-audit-kit"
-version = "0.4.0"
+version = "0.6.0"
 testDriver = "AuditTests"
 defaultTargets = ["LeanAudit", "lean-audit"]
 

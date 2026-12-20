@@ -10,10 +10,10 @@
 |---|---|---|
 | LeanSVM `Compiler.CodeGen` and `Compiler.Optimize` | 710 freshly compiled IR bodies, 146 nested paths, two live closure captures | The scheduler has three levels. The two closures in a `forwardOptPass` specialization both capture the still-live `x_334`. |
 | LeanSVM `SBPF.RequisiteVerifier` | 32 proof terms, 1,806,715 raw heartbeats | Ten `decide` heads account for 1,765,916 (97.7%). Start with the generated proof of `witness_verify_valid_v3_passes` at 591,192. |
-| Percolator, six verification modules | 145 terms, 2,104,184 raw heartbeats, no nested cost paths | Twenty terms headed by `Lean.Omega.Constraint.not_sat'_of_isImpossible` account for 1,080,043 (51.3%). Nine in `AbstractJustMustExit` account for 444,416. |
+| ExitGame, six verification modules | 145 terms, 2,104,184 raw heartbeats, no nested cost paths | Twenty terms headed by `Lean.Omega.Constraint.not_sat'_of_isImpossible` account for 1,080,043 (51.3%). Nine in `AbstractJustMustExit` account for 444,416. |
 | Trjitt, four modules on RC2 | 1,224 IR bodies, five nested paths, 863 terms | 147 equality transports in `Sbpf` account for 5,493,189 of 16,609,745 raw heartbeats. The peak is `decodeAtWithMode.match_6.congr_eq_125` at 122,416. |
 
-These runs completed without analysis errors. The existing compiler artifacts gave 708 bodies and 145 paths. Both builds produced the same scheduler path and two live captures. The fresh verifier and Percolator used source compiled into a separate directory. The Percolator and Trjitt selections and dependency caveats match the study below. Counts include generated workers and proof helpers. To reproduce the compiler pair, run `--only ir --json pair.json LeanSVM.Compiler.CodeGen LeanSVM.Compiler.Optimize` with the fresh library path after the full driver. For the verifier use `--kernel LeanSVM.SBPF.RequisiteVerifier`. The tracked benchmark files below preserve the 0.2.0 measurements.
+These runs completed without analysis errors. The existing compiler artifacts gave 708 bodies and 145 paths. Both builds produced the same scheduler path and two live captures. The fresh verifier and ExitGame used source compiled into a separate directory. The ExitGame and Trjitt selections and dependency caveats match the study below. Counts include generated workers and proof helpers. To reproduce the compiler pair, run `--only ir --json pair.json LeanSVM.Compiler.CodeGen LeanSVM.Compiler.Optimize` with the fresh library path after the full driver. For the verifier use `--kernel LeanSVM.SBPF.RequisiteVerifier`. The tracked benchmark files below preserve the 0.2.0 measurements.
 
 ### Reading the cost witnesses
 
@@ -41,7 +41,7 @@ Both toolchains passed the tests in [Tests.lean](LeanAudit/Tests.lean). They cov
 
 ## 0.2.0 study and baseline
 
-**The best place to start is the proof you think is cheap.** In the five-module LeanSVM sample, two executable witnesses accounted for 94.08% of kernel replay heartbeats. The most expensive individual term had only 440 distinct expression nodes. In Percolator, changing one proof while preserving its exact signature cut its grouped replay cost by 93.1%. In Trjitt, one byte-array proof spread its cost across 90 declarations.
+**The best place to start is the proof you think is cheap.** In the five-module LeanSVM sample, two executable witnesses accounted for 94.08% of kernel replay heartbeats. The most expensive individual term had only 440 distinct expression nodes. In ExitGame, changing one proof while preserving its exact signature cut its grouped replay cost by 93.1%. In Trjitt, one byte-array proof spread its cost across 90 declarations.
 
 The compiler result worth acting on is a traversal in LeanSVM's dead-helper elimination. A reverse-ordered chain of 128 helpers took 68.0 ms to close under reachability. A scratch worklist reached the same labels in 0.35 ms. This experiment used the interpreter and a synthetic graph. It gives a concrete input for an upstream regression test.
 
@@ -91,7 +91,7 @@ The fresh verifier run also recovered the v1 lead through IR alone. The path is 
 
 The ELF witness's nested proof alone used 31,806,678 raw heartbeats with 440 DAG nodes and 5,625 unshared tree nodes. It crossed neither structural threshold. Both leading witnesses use `decide +kernel` in `LeanSVM/SBPF/V3Machine.lean` at lines 404–408 and 427–441. The ELF test computes emission, verification and execution. I would move closed integration witnesses to an explicitly built test leaf if edit latency matters, keeping kernel checking and the same CI coverage. First measure incremental builds to confirm the benefit.
 
-### Percolator · A cheaper proof of exactly the same proposition
+### ExitGame · A cheaper proof of exactly the same proposition
 
 Across six modules the hottest individual term belonged to `stutter_unwind_window_drop` (105,684 raw). The highest grouped cost belonged to `AbstractExitGame.bound`. Its own term took just 17,953 raw, while five nested proofs accounted for another 227,333. The next group, `econ_adaptive_coalition_grief_repellent_trace`, was close at 243,454.
 
@@ -125,10 +125,10 @@ The source graph uses one umbrella entry per row. Edges outside its top-level mo
 | Family | Reachable | Outside | Longest chain | Zero slack | Most downstream dependents |
 |---|---:|---:|---:|---:|---|
 | LeanSVM | 275 | 17 | 45 | 56 | `Keccak256` 248 |
-| Percolator | 1,426 | 0 | 103 | 110 | `Layout` 1,344 |
+| ExitGame | 1,426 | 0 | 103 | 110 | `Layout` 1,344 |
 | Trjitt | 94 | 1 | 19 | 27 | `AxiomGate` 83 |
 
-* **Percolator** reaches every local module. The reported chain goes from `Layout` through the core and verification layers, then ends in `AbstractWindDownFlatWitness → TypedHygieneCheck → HygieneCheck → Percolator`. Moving frequently edited material out of the common layout module could reduce invalidation. The number of dependents bounds exposure, not actual Lake rebuilds.
+* **ExitGame** reaches every local module. The reported chain goes from `Layout` through the core and verification layers, then ends in `AbstractWindDownFlatWitness → TypedHygieneCheck → HygieneCheck → ExitGame`. Moving frequently edited material out of the common layout module could reduce invalidation. The number of dependents bounds exposure, not actual Lake rebuilds.
 * **LeanSVM** has separate regression and hygiene modules outside its umbrella. Confirm their own CI targets before treating them as gaps. Of 79 readable warm artifacts, 13 had different local import sets. For example, both `CodeGen` and `Driver` now import `SBPF.LongBranch`, absent from their recorded headers. Another 213 sources had no warm artifact.
 * **Trjitt** leaves `Trjitt.Cli` outside the umbrella. Its Lake file gives the CLI a separate target. Within the Trjitt family, 32 artifacts lack a corresponding source, including `ZeroQuadratic`. The warm umbrella lacks 12 current direct imports. The build tree across all families contained 243 Lean 4.36.0 files and five 4.37.0-rc2 files by header. The 4.36 inventory correctly returned a partial report with exit 1 for those five incompatible files. That expected diagnostic is tested separately from the successful live audits.
 
@@ -155,15 +155,15 @@ Run `lake build`, `lake test` and `python3 benchmarks/run.py --fixtures` for the
 | LeanSVM warm pair | 4.36 | 107 | 596 | 15 | 0 | 0.488 |
 | LeanSVM optimizer, compiled only | 4.36 | — | 6,838 | — | 0 | 1.305 |
 | LeanSVM fresh five | 4.36 | 259 | 1,066 | 277 | 0 | 5.655 |
-| Percolator six | 4.36 | 157 | 106 | 145 | 0 | 1.412 |
+| ExitGame six | 4.36 | 157 | 106 | 145 | 0 | 1.412 |
 | Trjitt four | 4.37-rc2 | 493 | 1,224 | 863 | 0 | 2.403 |
 
 Times are medians of three native CLI processes except the one-shot warm compatibility check. They include startup, import and JSON collection. Only the last three rows enable replay. Their heartbeat totals repeated exactly across the three runs. Do not add overlapping LeanSVM workloads. These measurements describe selected modules on one machine. Fixture controls establish behavior on those cases only.
 
-The source checkouts observed were `lean-svm 273b006`, `percolator-lean 47883f1` and `trjitt 7a9ef50`. These identify local HEADs, not the provenance of warm artifacts. The five-module LeanSVM closure uses the kit's scratch build. Percolator had no warm build. The six unmodified files use the scratch LeanSVM hygiene dependency, outside Percolator's pinned Lake build. Trjitt uses an isolated copy of the five compatible artifacts plus freshly compiled `FastBitVec` and `FastByteSlab`. No source or cache was changed in those repositories. Full local reports go to `.lake/bench/`.
+The historical reports use `ExitGame` as a public alias for the verification project and its module prefix. The source checkouts observed were `VM 273b006`, `exit-game study 47883f1` and `trjitt 7a9ef50`. These identify local HEADs, not the provenance of warm artifacts. The five-module LeanSVM closure uses the kit's scratch build. ExitGame had no warm build. The six unmodified files use the scratch LeanSVM hygiene dependency, outside ExitGame's pinned Lake build. Trjitt uses an isolated copy of the five compatible artifacts plus freshly compiled `FastBitVec` and `FastByteSlab`. No source or cache was changed in those repositories. Full local reports go to `.lake/bench/`.
 
 ## Upstream plan
 
 1. **Ship the toolchain-specific Lake package.** Keep the normal import limited to the library and commands. Run the native executable in a separate CI step with the project's artifact search path. Publish source, versioned JSON examples and a matrix for both toolchains under Apache-2.0. Gate trust findings first. Record new paths and grouped cost deltas in review output.
-2. **Extend the two measured wins.** For LeanSVM, benchmark a compiled worklist and prove membership equivalence for the actual program invariants. For Percolator, review the direct proof against the pinned dependency build. For Trjitt, measure a factored byte-write lemma across all widths. Each change should preserve signatures and axiom policy.
+2. **Extend the two measured wins.** For LeanSVM, benchmark a compiled worklist and prove membership equivalence for the actual program invariants. For ExitGame, review the direct proof against the pinned dependency build. For Trjitt, measure a factored byte-write lemma across all widths. Each change should preserve signatures and axiom policy.
 3. **Improve attribution before adding more rules.** Import real Lake job durations for weighted critical paths. Pair replay records with elaboration traces by module and declaration. Extend differential tests of join-argument data flow against generated code. For SARIF, require reliable declaration ranges or explicitly report module-level locations for generated workers. Avoid inventing source lines for specializations.

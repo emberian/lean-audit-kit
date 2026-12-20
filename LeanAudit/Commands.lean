@@ -3,6 +3,7 @@ import LeanAudit.Compiled
 import LeanAudit.KernelProfile
 import LeanAudit.AlgoPathology
 import LeanAudit.ProofHealth
+import LeanAudit.Mutate
 
 open Lean Meta Elab Command
 
@@ -29,8 +30,10 @@ structure Report where
   kernel : Array KernelProfile.Sample := #[]
   kernelClusters : Array KernelProfile.Cluster := #[]
   kernelGroups : Array KernelProfile.Group := #[]
+  hotspots : Array KernelProfile.HotspotBisect := #[]
   costs : Array Cost.Estimate := #[]
   compiled : Option Compiled.Evidence := none
+  mutate : Option Mutate.MutateReport := none
   deriving Inhabited, ToJson
 
 def Report.text (r : Report) : String := Id.run do
@@ -62,6 +65,7 @@ def Report.text (r : Report) : String := Id.run do
     if r.costs.size > 40 then
       lines := lines.push s!"{r.costs.size-40} more paths in JSON. Narrow roots with --ns."
   if let some c := r.compiled then lines := lines.push c.text
+  if let some m := r.mutate then lines := lines.push m.text
   if !r.kernel.isEmpty then
     let total := r.kernel.foldl (fun t s => t + s.rawHeartbeats) 0
     lines := lines.push s!"Kernel replay | {r.kernel.size} checked | {total} raw heartbeats | top 10 including nested proofs"
@@ -70,6 +74,11 @@ def Report.text (r : Report) : String := Id.run do
     lines := lines.push "Kernel replay by module and proof head | top 10"
     for c in r.kernelClusters[:10] do
       lines := lines.push s!"{c.rawHeartbeats} raw | {c.moduleName} · {c.shape} | {c.terms} terms | peak {c.peak} in {c.hottest}"
+  if !r.hotspots.isEmpty then
+    lines := lines.push s!"Hotspot unfolding bisect | top {r.hotspots.size}"
+    for h in r.hotspots do
+      let topCulprits := (h.culprits[:5].toArray.map fun c => s!"{c.decl}(Δ={c.deltaHeartbeats}, strict={c.strictlyRequired}, {c.comparison})").toList
+      lines := lines.push s!"{h.rawHeartbeats} raw | {h.decl} | probes: {String.intercalate ", " topCulprits}"
   for err in r.errors do lines := lines.push s!"ERROR {err}"
   return String.intercalate "\n" lines.toList
 
@@ -102,6 +111,10 @@ structure AuditOptions where
   kernel : Bool := false
   compiled : Bool := false
   follow : Option Name := none
+  mutate : Bool := false
+  bisectHotspots : Bool := false
+  runtimeFree : Bool := false
+  runtimeFreeNs : Option Name := none
   deriving Inhabited
 
 /-- Scope restricts reporting. Summarize reachable helpers even when a narrower
@@ -111,6 +124,7 @@ def audit (scope : Scope) (mode := Mode.all) (limits : ProofHealth.Limits := {})
     MetaM Report := withoutModifyingEnv do
   let env ← getEnv
   let mut r : Report := { scope, limits }
+  let wantKernel := opts.kernel || opts.bisectHotspots
   for m in scope.modules do
     if (env.getModuleIdx? m).isNone then throwError "module not imported: {m}"
   let bodies := if mode == .proofs then #[] else (bodiesFor env scope).map fun entry =>
@@ -143,7 +157,7 @@ def audit (scope : Scope) (mode := Mode.all) (limits : ProofHealth.Limits := {})
         if scope.accepts n && (mode == .all || mode == .proofs) then
           let (data, fs) ← withCurrHeartbeats <| ProofHealth.audit th limits
           r := { r with proofs := r.proofs.push data, findings := r.findings ++ fs }
-          if opts.kernel then
+          if wantKernel then
             let sample ← KernelProfile.measure env th
             r := { r with kernel := r.kernel.push sample }
       | some (.defnInfo d) =>
@@ -156,11 +170,25 @@ def audit (scope : Scope) (mode := Mode.all) (limits : ProofHealth.Limits := {})
       | _ => pure ()
     catch ex =>
       r := { r with errors := r.errors.push s!"{n}: {← ex.toMessageData.toString}" }
+  if (mode == .all || mode == .proofs) && scope.only.isNone then
+    try
+      let scopeFs ← withCurrHeartbeats <| ProofHealth.auditScope env names
+      r := { r with findings := r.findings ++ scopeFs }
+    catch ex =>
+      r := { r with errors := r.errors.push s!"ProofHealth.auditScope: {← ex.toMessageData.toString}" }
   for n in names do
     if index.contains n then
       r := { r with definitions := r.definitions+1, findings := r.findings ++ AlgoPathology.findings index n }
+  if opts.mutate && (mode == .all || mode == .proofs || mode == .algo) then
+    try
+      let (mReport, mFs) ← Mutate.run env names
+      r := { r with mutate := some mReport, findings := r.findings ++ mFs }
+    catch ex =>
+      r := { r with errors := r.errors.push s!"Mutate: {← ex.toMessageData.toString}" }
   if mode == .all || mode == .fbip then
     let mut visited : NameSet := {}
+    let irMap := bodies.foldl (fun (m : Std.HashMap Name IR.Decl) d => m.insert d.name d) {}
+    let resolve := fun n => irMap[n]? <|> IRFbip.find? env n <|> IR.findEnvDecl env n
     for d in bodies do
       if visited.contains d.name then continue
       visited := visited.insert d.name
@@ -168,6 +196,9 @@ def audit (scope : Scope) (mode := Mode.all) (limits : ProofHealth.Limits := {})
         try
           let fs ← withCurrHeartbeats <| IRFbip.audit d analysis.roots[d.name]?
           r := { r with irBodies := r.irBodies+1, findings := r.findings ++ fs }
+          if (opts.runtimeFree || IRFbip.runtimeFreeAttr.hasTag env d.name) &&
+              opts.runtimeFreeNs.all (fun pre => pre.isPrefixOf d.name || pre.isPrefixOf (privateToUserName d.name)) then
+            r := { r with findings := r.findings ++ IRFbip.inspectRuntimeFree d resolve }
         catch ex =>
           r := { r with errors := r.errors.push s!"IR {d.name}: {← ex.toMessageData.toString}" }
   let fs := r.findings.map fun f => Id.run do
@@ -178,10 +209,18 @@ def audit (scope : Scope) (mode := Mode.all) (limits : ProofHealth.Limits := {})
         return { f with severity := .P2, detail := "duplicate in typed equation, only one direct self-call site survives in IR" }
       if count > 1 then return { f with detail := s!"{f.detail} ({count} IR self-call sites)" }
     return f
-  let kernel := r.kernel.qsort fun a b =>
+  let mut kernel := r.kernel.qsort fun a b =>
     if a.rawHeartbeats == b.rawHeartbeats then Name.lt a.decl b.decl else a.rawHeartbeats > b.rawHeartbeats
+  let mut hotspots : Array KernelProfile.HotspotBisect := #[]
+  if opts.bisectHotspots && !kernel.isEmpty then
+    try
+      let (annotated, hs) ← KernelProfile.bisectHotspots env kernel
+      kernel := annotated
+      hotspots := hs
+    catch ex =>
+      r := { r with errors := r.errors.push s!"HotspotBisect: {← ex.toMessageData.toString}" }
   return { r with
-    findings := rank fs, errors := r.errors.qsort (· < ·), kernel
+    findings := rank fs, errors := r.errors.qsort (· < ·), kernel, hotspots
     kernelGroups := KernelProfile.groups kernel
     kernelClusters := KernelProfile.clusters kernel }
 

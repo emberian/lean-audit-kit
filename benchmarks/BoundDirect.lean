@@ -1,6 +1,6 @@
-import Percolator.Verify.AbstractExitGame
+import ExitGameCase
 
-open Percolator.Verify.AbstractExitGame
+open ExitGameCase
 
 namespace Experiment
 

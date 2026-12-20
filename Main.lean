@@ -1,9 +1,10 @@
 import LeanAudit
 import LeanAudit.TwinsReport
+import LeanAudit.Ratchet
 
 open Lean LeanAudit
 
-private def usage := "Usage: lean-audit [--ns Namespace.] [--only proofs|ir|algo|compiled] [--compiled] [--follow PREFIX] [--kernel] [--fail-on P0|P1|P2] [--json FILE|-] MODULE ...\n       lean-audit --graph DIR FAMILY [--artifacts DIR] [--json FILE|-] [ENTRY ...]\nSearches LEAN_PATH. Only load trusted Lean modules."
+private def usage := "Usage: lean-audit [--ns Namespace.] [--only proofs|ir|algo|compiled] [--compiled] [--follow PREFIX] [--kernel] [--bisect-hotspots] [--mutate] [--runtime-free] [--runtime-free-ns PREFIX] [--fail-on P0|P1|P2] [--json FILE|-] MODULE ...\n       lean-audit --graph DIR FAMILY [--artifacts DIR] [--json FILE|-] [ENTRY ...]\n       lean-audit snapshot OUT.json [--ns PREFIX] MODULE ...\n       lean-audit ratchet BASE_JSON_OR_LIBDIR [CUR_LIBDIR] [--implication] [--ns PREFIX] [--json FILE|-] [--fail-on P0|P1|P2] [MODULE ...]\nSearches LEAN_PATH. Only load trusted Lean modules."
 
 private structure Args where
   scope : Scope := {}
@@ -18,14 +19,18 @@ private def parse (args : List String) (a : Args := {}) : Except String Args := 
   match args with
   | [] =>
     if a.graph.isSome then
-      if a.mode != .all || a.opts.kernel || a.opts.compiled || !a.scope.ns.isAnonymous || a.gate.isSome then
+      if a.mode != .all || a.opts.kernel || a.opts.compiled || a.opts.mutate ||
+          a.opts.bisectHotspots || a.opts.runtimeFree || !a.scope.ns.isAnonymous || a.gate.isSome then
         throw "graph mode accepts only entries, --artifacts and --json"
       return a
     if a.artifacts.isSome then throw "--artifacts requires --graph"
     if a.scope.modules.isEmpty then throw "supply at least one module"
-    if a.opts.kernel && a.mode != .proofs && a.mode != .all then throw "--kernel requires proof analysis"
+    if (a.opts.kernel || a.opts.bisectHotspots) && a.mode != .proofs && a.mode != .all then
+      throw "--kernel / --bisect-hotspots requires proof analysis"
     if a.mode == .compiled && a.gate.isSome then throw "--fail-on requires a severity-ranked pass"
     if a.opts.compiled && a.mode != .fbip && a.mode != .all && a.mode != .compiled then throw "--compiled requires IR analysis"
+    if a.opts.runtimeFree && a.mode != .fbip && a.mode != .all then throw "--runtime-free requires IR analysis"
+    if a.opts.mutate && (a.mode == .fbip || a.mode == .compiled) then throw "--mutate requires proof or definition analysis"
     return a
   | "--graph" :: dir :: family :: rest =>
     if dir.startsWith "-" || family.startsWith "-" || a.graph.isSome ||
@@ -36,6 +41,14 @@ private def parse (args : List String) (a : Args := {}) : Except String Args := 
     if dir.startsWith "-" || a.artifacts.isSome then throw "expected one artifact directory"
     parse rest {a with artifacts := some dir}
   | "--kernel" :: rest => parse rest {a with opts.kernel := true}
+  | "--bisect-hotspots" :: rest =>
+    parse rest {a with opts := {a.opts with kernel := true, bisectHotspots := true}}
+  | "--mutate" :: rest => parse rest {a with opts.mutate := true}
+  | "--runtime-free" :: rest => parse rest {a with opts.runtimeFree := true}
+  | "--runtime-free-ns" :: pre :: rest =>
+    if pre.startsWith "-" || (namespaceName pre).isAnonymous || a.opts.runtimeFreeNs.isSome then
+      throw "expected one namespace prefix"
+    parse rest {a with opts := {a.opts with runtimeFree := true, runtimeFreeNs := some (namespaceName pre)}}
   | "--compiled" :: rest => parse rest {a with opts.compiled := true}
   | "--follow" :: pre :: rest =>
     if pre.startsWith "-" || (namespaceName pre).isAnonymous || a.opts.follow.isSome then throw "expected one module prefix"
@@ -281,12 +294,153 @@ private def twinsReport (args : List String) : IO UInt32 := do
   if failNew && changed > 0 then return 4
   return 0
 
+private def oleanModulesUnder (root : System.FilePath) : IO (Array Name) := do
+  let mut out : Array Name := #[]
+  for p in ← root.walkDir do
+    if p.extension != some "olean" then continue
+    let rel := (p.withExtension "").toString.drop (root.toString.length + 1)
+    let m := (String.intercalate "." ((rel.toString.splitOn "/").filter (!·.isEmpty))).toName
+    out := out.push m
+  return out.qsort Name.lt
+
+private unsafe def snapshotCmd (args : List String) : IO UInt32 := do
+  let out :: rest := args | IO.eprintln usage; return 2
+  let mut ns : Name := .anonymous
+  let mut mods : Array Name := #[]
+  let mut rest := rest
+  while true do
+    match rest with
+    | "--ns" :: p :: r =>
+      if p.startsWith "-" || (namespaceName p).isAnonymous then IO.eprintln usage; return 2
+      ns := namespaceName p; rest := r
+    | m :: r =>
+      if m.startsWith "-" then IO.eprintln usage; return 2
+      let n := m.toName
+      if !mods.contains n then mods := mods.push n
+      rest := r
+    | [] => break
+  if mods.isEmpty then IO.eprintln "snapshot requires at least one module"; return 2
+  initSearchPath (← findSysroot)
+  enableInitializersExecution
+  let env ← importModules (mods.map fun m => ({ module := m } : Import)) {} (loadExts := true)
+  let ctx : Core.Context := { fileName := "<lean-audit-snapshot>", fileMap := default, maxRecDepth := 8192, maxHeartbeats := 0 }
+  let (snap, _) ← (Meta.MetaM.run' (Ratchet.snapshot env mods ns)).toIO ctx { env }
+  let data := (toJson snap).compress
+  if out == "-" then
+    IO.println data
+  else
+    IO.FS.writeFile out (data ++ "\n")
+    IO.println s!"{snap.entries.size} public declarations from {mods.size} module(s) -> {out}"
+  return 0
+
+private def snapshotInLibdir (libdir : System.FilePath) (mods : Array Name) (ns : Name) :
+    IO Ratchet.Snapshot := do
+  if mods.isEmpty then return { modules := #[] }
+  let self ← IO.appPath
+  let mut childArgs : Array String := #["snapshot", "-"]
+  if !ns.isAnonymous then
+    childArgs := childArgs.push "--ns" |>.push (toString ns)
+  for m in mods do
+    childArgs := childArgs.push (toString m)
+  let prevPath := (← IO.getEnv "LEAN_PATH").getD ""
+  let sep := System.SearchPath.separator.toString
+  let leanPath := if prevPath.isEmpty then libdir.toString else s!"{libdir}{sep}{prevPath}"
+  let child ← IO.Process.output {
+    cmd := self.toString
+    args := childArgs
+    env := #[("LEAN_PATH", some leanPath)]
+  }
+  if child.exitCode != 0 then
+    throw <| .userError s!"snapshot of {libdir} failed: {child.stderr.trimAscii}"
+  IO.ofExcept (Json.parse child.stdout >>= fromJson?)
+
+private unsafe def ratchetCmd (args : List String) : IO UInt32 := do
+  let baseArg :: rest := args | IO.eprintln usage; return 2
+  let basePath : System.FilePath := baseArg
+  let baseIsDir ← basePath.isDir
+  let (curDir?, rest) ←
+    if baseIsDir then
+      match rest with
+      | curArg :: r =>
+        let curPath : System.FilePath := curArg
+        if !(← curPath.isDir) then
+          throw <| .userError s!"expected current library directory after {baseArg}, got {curArg}"
+        pure (some curPath, r)
+      | [] => throw <| .userError s!"ratchet with directory {baseArg} requires CUR_LIBDIR"
+    else
+      pure (none, rest)
+  let mut implication := false
+  let mut ns : Name := .anonymous
+  let mut json : Option String := none
+  let mut gate : Option Severity := none
+  let mut mods : Array Name := #[]
+  let mut rest := rest
+  while true do
+    match rest with
+    | "--implication" :: r => implication := true; rest := r
+    | "--ns" :: p :: r =>
+      if p.startsWith "-" || (namespaceName p).isAnonymous then IO.eprintln usage; return 2
+      ns := namespaceName p; rest := r
+    | "--json" :: f :: r =>
+      if f.startsWith "--" || json.isSome then IO.eprintln usage; return 2
+      json := some f; rest := r
+    | "--fail-on" :: level :: r =>
+      let g ← match level with
+        | "P0" => pure Severity.P0
+        | "P1" => pure Severity.P1
+        | "P2" => pure Severity.P2
+        | _ => throw <| .userError "expected P0, P1 or P2"
+      gate := some g; rest := r
+    | m :: r =>
+      if m.startsWith "-" then IO.eprintln usage; return 2
+      let n := m.toName
+      if !mods.contains n then mods := mods.push n
+      rest := r
+    | [] => break
+  let ctx : Core.Context := { fileName := "<lean-audit-ratchet>", fileMap := default, maxRecDepth := 8192, maxHeartbeats := 0 }
+  let (baseSnap, curSnap, loaded) ←
+    if let some curDir := curDir? then
+      let baseMods ← if mods.isEmpty then oleanModulesUnder basePath else pure mods
+      let curAvail ← oleanModulesUnder curDir
+      let curSet := curAvail.foldl (·.insert ·) ({} : NameSet)
+      let curMods := baseMods.filter curSet.contains
+      let bSnap ← snapshotInLibdir basePath baseMods ns
+      if implication && !curMods.isEmpty then
+        initSearchPath (← findSysroot)
+        searchPathRef.modify (curDir :: ·)
+        enableInitializersExecution
+        let env ← importModules (curMods.map fun m => ({module := m} : Import)) {} (loadExts := true)
+        let (cSnap, _) ← (Meta.MetaM.run' (Ratchet.snapshot env curMods ns)).toIO ctx {env}
+        pure (bSnap, cSnap, some env)
+      else
+        let cSnap ← snapshotInLibdir curDir curMods ns
+        pure (bSnap, cSnap, none)
+    else
+      let bSnap : Ratchet.Snapshot ← IO.ofExcept (Json.parse (← IO.FS.readFile basePath) >>= fromJson?)
+      let bSnap := if ns.isAnonymous then bSnap else
+        {bSnap with entries := bSnap.entries.filter fun e => ns.isPrefixOf e.name}
+      let curMods := if mods.isEmpty then bSnap.modules else mods
+      if curMods.isEmpty then throw <| .userError "supply at least one module to ratchet"
+      initSearchPath (← findSysroot)
+      enableInitializersExecution
+      let env ← importModules (curMods.map fun m => ({ module := m } : Import)) {} (loadExts := true)
+      let (cSnap, _) ← (Meta.MetaM.run' (Ratchet.snapshot env curMods ns)).toIO ctx { env }
+      pure (bSnap, cSnap, if implication then some env else none)
+  let rep ← match loaded with
+    | some env => Prod.fst <$> (Meta.MetaM.run' (Ratchet.compareEnv baseSnap curSnap)).toIO ctx {env}
+    | none => pure (Ratchet.compare baseSnap curSnap)
+  output json rep (fun _ => rep.text)
+  if gate.any (fun level => rep.findings.any (fun f => compare f.severity level != .gt)) then return 3
+  return 0
+
 unsafe def main (args : List String) : IO UInt32 := do
   if args.contains "--help" then IO.println usage; IO.println twinsUsage; return 0
   try
     match args with
     | "twins-db" :: rest => return ← twinsDb rest
     | "twins" :: rest => return ← twinsReport rest
+    | "snapshot" :: rest => return ← snapshotCmd rest
+    | "ratchet" :: rest => return ← ratchetCmd rest
     | _ => pure ()
   catch e =>
     IO.eprintln s!"lean-audit: {e}"

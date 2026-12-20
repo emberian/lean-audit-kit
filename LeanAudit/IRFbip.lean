@@ -245,4 +245,62 @@ def audit (d : Decl) (info : Option CFG.LoopInfo := none) : CoreM Findings := do
   return inspect d (← parameterLayouts env d) (fun n => (getStructureInfo? env n).isSome)
     (fun f i => (findEnvDecl env f).any fun callee => callee.params[i]?.any (·.borrow)) info
 
+private def isHeapBoxedScalar : IRType → Bool
+  | .uint64 | .usize | .float | .float32 => true
+  | _ => false
+
+initialize runtimeFreeAttr : TagAttribute ←
+  registerTagAttribute `runtime_free "check reachable IR for allocation and reference counting"
+
+private def allocating (symbol : String) : Bool :=
+  symbol.startsWith "lean_box" ||
+    ["lean_alloc_object", "lean_alloc_ctor", "lean_alloc_closure", "lean_array_push",
+     "lean_mk_array", "lean_string_push", "lean_byte_array_push"].contains symbol
+
+/-- Breadth first search gives each instruction one shortest witness, even
+in a mutually recursive component. Only follow reachable jump bodies. -/
+def inspectRuntimeFree (d : Decl) (lookup : Name → Option Decl := fun _ => none) :
+    Findings := Id.run do
+  let mut todo := #[(d.name, toString d.name)]
+  let mut seen := ({} : NameSet).insert d.name
+  let mut i := 0
+  let mut fs := #[]
+  while i < todo.size do
+    let (n, path) := todo[i]!
+    i := i + 1
+    let hit (sev : Severity) rule detail : Finding := ⟨sev, rule, d.name, s!"{path}: {detail}"⟩
+    let node := if n == d.name then some d else lookup n
+    let some (.fdecl _ _ _ b _) := node | do
+      let mut symbols := #[toString n]
+      if let some (.extern _ _ _ ext) := node then
+        if let some (.standard _ sym) := getExternEntryFor ext `c then symbols := #[sym]
+      for sym in symbols do
+        if allocating sym then
+          fs := fs.push (hit .P0 "ir.heapBox" s!"calls allocating runtime primitive {sym}")
+      continue
+    let g := CFG.build b
+    for j in g.order do
+      match g.nodes[j]!.instr with
+      | .inc x count _ false _ =>
+        if count > 0 then fs := fs.push (hit .P1 "ir.rcInc" s!"non-persistent inc {x} (count={count})")
+      | .vdecl x _ e _ =>
+        match e with
+        | .fap f _ =>
+          if !seen.contains f then
+            seen := seen.insert f
+            todo := todo.push (f, s!"{path} → {f}")
+        | .ctor ci _ =>
+          if ci.isRef then
+            fs := fs.push (hit .P0 "ir.heapBox" s!"allocates heap object {x} := {ci.name}")
+        | .box ty y =>
+          if isHeapBoxedScalar ty then
+            fs := fs.push (hit .P0 "ir.heapBox" s!"heap-boxes scalar {y} ({ty}) into {x}")
+        | .pap f _ =>
+          fs := fs.push (hit .P0 "ir.closurePap" s!"allocates closure {x} := pap {f}")
+        | .ap f _ =>
+          fs := fs.push (hit .P0 "ir.closurePap" s!"invokes dynamic closure {x} := ap {f}")
+        | _ => pure ()
+      | _ => pure ()
+  return fs
+
 end LeanAudit.IRFbip

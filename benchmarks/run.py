@@ -54,6 +54,49 @@ def audit(args, paths=(), base=KIT, status=0):
                           base=base, paths=paths, status=status, capture=True))
 
 
+def ratchet_fixtures():
+    # Keep both builds under the kit. The theorem text stays fixed while
+    # the body of a predicate changes through an intermediate definition.
+    base, current = WORK / "old", WORK / "new"
+    for path, extra, goal, proof in ((base, "", "P", "pair.1"),
+                                     (current, " ∧ x < 8", "P ∧ Q", "pair")):
+        path.mkdir(exist_ok=True)
+        (path / "Contract.lean").write_text(f"""namespace Example
+def Inner (x : Nat) := x > 0{extra}
+def Spec (x : Nat) := Inner x
+theorem fixed (x : Nat) (_ : Spec x) : True := trivial
+theorem post (x : Nat) (_ : x = 1) : Spec x := by subst x; unfold Spec Inner; decide
+axiom P : Prop
+axiom Q : Prop
+axiom pair : P ∧ Q
+theorem direction : {goal} := {proof}
+end Example
+""")
+        run(["lean", "-j2", "-R", path, "-o", path / "Contract.olean", path / "Contract.lean"])
+    exe = KIT / ".lake/build/bin/lean-audit"
+    snap = WORK / "base.json"
+    run([exe, "snapshot", snap, "Contract"], paths=[base])
+    def compare(*args, status=0):
+        return json.loads(run([exe, "ratchet", *args, "--json", "-", "--fail-on", "P0", "Contract"],
+                              paths=[current], status=status, capture=True))["findings"]
+    drift = compare(snap, status=3)
+    assert {f["rule"] for f in drift} == {"ratchet.premise_def_changed", "ratchet.post_def_changed",
+                                          "ratchet.type_changed"}
+    only = ["--ns", "Example.direction", "--implication"]
+    for args in ([snap], [base, current]):
+        hit, = compare(*args, *only)
+        assert (hit["severity"], hit["rule"]) == ("INFO", "ratchet.strengthened")
+    weak, = compare(current, base, *only, status=3)
+    assert weak["rule"] == "ratchet.weakened"
+    old = json.loads(snap.read_text())
+    for entry in old["entries"]:
+        for key in ("negConeHashes", "posConeHashes", "negSpecHash", "posSpecHash", "typeExpr"):
+            entry.pop(key)
+    legacy = WORK / "legacy.json"
+    legacy.write_text(json.dumps(old))
+    assert [f["rule"] for f in compare(legacy, status=3)] == ["ratchet.type_changed"]
+
+
 def fixtures():
     for name in ("FixtureBase", "Fixture"):
         compile_module(KIT / "benchmarks", name, [WORK])
@@ -80,6 +123,7 @@ def fixtures():
     assert not clean["costs"] and not clean["findings"]
     g = audit(["--graph", KIT, "LeanAudit", "--artifacts", KIT / ".lake/build/lib/lean"])
     assert not g["artifacts"]["drift"] and not g["artifacts"]["absent"]
+    ratchet_fixtures()
     print("Compiled fixtures, graph and CI gate passed", flush=True)
 
 
@@ -165,13 +209,17 @@ def graph(src, family, artifacts=False):
     return g
 
 
-def proof_experiment():
+def proof_experiment(family):
     paths = [WORK, FRESH]
+    module = family + ".Verify.AbstractExitGame"
+    (WORK / "ExitGameCase.lean").write_text(
+        f"import {module}\nnamespace ExitGameCase\nexport {module} (Game Contract Play bound)\nend ExitGameCase\n")
+    compile_module(WORK, "ExitGameCase", paths)
     compile_module(KIT / "benchmarks", "BoundDirect", paths)
-    names = ("Percolator.Verify.AbstractExitGame.bound", "Experiment.boundDirect")
+    names = (module + ".bound", "Experiment.boundDirect")
     samples = []
     for _ in range(3):
-        r = audit(["--kernel", "--only", "proofs", "Percolator.Verify.AbstractExitGame", "BoundDirect"], paths)
+        r = audit(["--kernel", "--only", "proofs", module, "BoundDirect"], paths)
         assert not r["errors"]
         groups = {g["decl"]: g for g in r["kernelGroups"]}
         proofs = {p["decl"]: p for p in r["proofs"]}
@@ -179,21 +227,33 @@ def proof_experiment():
                          "ownMetrics": proofs[n]["metrics"]} for n in names])
         assert groups[names[1]]["rawHeartbeats"] < groups[names[0]]["rawHeartbeats"]
         assert not proofs[names[1]]["axioms"]
-    (OUT / "proof-comparison.json").write_text(json.dumps(samples, indent=2) + "\n")
+    (OUT / "proof-comparison.json").write_text(json.dumps(samples, indent=2).replace(family, "ExitGame") + "\n")
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--dev", type=Path, default=Path.home() / "dev")
+    parser.add_argument("--vm-root", type=Path)
+    parser.add_argument("--exit-root", type=Path)
     parser.add_argument("--fixtures", action="store_true")
     args = parser.parse_args()
     build(KIT)
     fixtures()
     if args.fixtures:
         return
-    svm, pc, tr = (args.dev.resolve() / n for n in ("lean-svm", "percolator-lean", "trjitt"))
+    def unique(root, pattern, hint):
+        matches = list(root.glob(pattern))
+        if len(matches) != 1:
+            parser.error(f"Expected one {pattern} under {root}. {hint}")
+        return matches[0]
+
+    dev = args.dev.resolve()
+    tr = dev / "trjitt"
+    svm = args.vm_root or unique(dev, "*/LeanSVM/SBPF/Peephole.lean", "Pass --vm-root").parents[2]
+    pc = args.exit_root or unique(dev, "*/*/Verify/AbstractExitGame.lean", "Pass --exit-root").parents[2]
+    family = unique(pc, "*/Verify/AbstractExitGame.lean", "Check --exit-root").parents[1].name
     warm = svm / ".lake/build/lib/lean"
-    summary = {"graphs": [graph(svm, "LeanSVM", True), graph(pc, "Percolator"),
+    summary = {"graphs": [graph(svm, "LeanSVM", True), graph(pc, family),
                           graph(tr, "Trjitt", True)]}
     summary["warm"] = snapshot("warm", ["LeanSVM.SBPF.Peephole", "LeanSVM.Compiler.RegAlloc"],
                                [warm], ["--compiled"])
@@ -213,13 +273,13 @@ def main():
                                ["--kernel", "--follow", "LeanSVM"], repeats=3)
     assert any(p["path"][0]["slot"]["fn"].endswith(".checkAllDecoded")
                for p in summary["live"]["compiled"]["rescans"])
-    ms = ["Percolator.Verify." + m for m in ("PureTradeCore", "AbstractExitGame",
+    ms = [family + ".Verify." + m for m in ("PureTradeCore", "AbstractExitGame",
           "AbstractSealevelLts", "TypedUnwindStutter", "AbstractJustMustExit", "AbstractEconPotential")]
     for m in ms:
         compile_module(pc, m, [WORK, FRESH])
-    summary["percolator"] = snapshot("percolator", ms, [WORK, FRESH],
+    summary["exitGame"] = snapshot("exitGame", ms, [WORK, FRESH],
                                      ["--kernel", "--compiled"], repeats=3)
-    proof_experiment()
+    proof_experiment(family)
     build(RC)
     overlay = WORK / "Trjitt"
     overlay.mkdir(exist_ok=True)
@@ -230,7 +290,7 @@ def main():
     summary["trjitt"] = snapshot("trjitt", ["Trjitt.FastBitVec", "Trjitt.FastByteSlab",
         "Trjitt.SbpfSem", "Trjitt.Sbpf"], [WORK], ["--kernel", "--follow", "Trjitt"], RC, 3)
     check_costs(summary)
-    (OUT / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n")
+    (OUT / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False).replace(family, "ExitGame") + "\n")
     print("All live checks passed.")
 
 
