@@ -46,6 +46,15 @@ audit=.lake/build/bin/lean-audit
 
 Exit 0 means the analysis completed. Exit 1 indicates analysis errors. Exit 2 covers argument, import or I/O failures and empty selections. CI should check the exit status even if it also reads JSON.
 
+### Kernel reduction barriers
+
+The default audit and `--only proofs` follow public theorem statements through project definitions, including helpers outside the selected namespace or module. Each P1 finding shows a shortest dependency path from a theorem to the barrier. The scan skips theorem proofs.
+
+* `proof.opaque_while_in_spec` flags a non-IO executable definition that uses `Lean.Loop.forIn`. Even an ordinary `def` with `Id.run do` can reach an opaque implementation through `while` or `repeat`. Use structural recursion or a bounded fold when proofs need to compute the result.
+* `proof.partial_or_extern_in_spec` flags a recursive `partial def` or an `@[extern]` opaque declaration. The kernel cannot unfold the runtime implementation. An ordinary abstract `opaque` interface alone does not trigger the rule.
+
+These checks report dependencies. A theorem such as `0 ≤ scan xs` can still be proved by `Nat.zero_le _` without evaluating `scan`.
+
 ### Interpreting semantic checks
 
 Run the module or namespace audit to check joint hypotheses and field usage. A `spec.vacuous_cone` finding means the kernel accepted a proof that the premises imply false. A `spec.domain_collapse` finding includes the forced equality or all-zero byte constraint. Search expands project predicates up to three times. It is bounded, so silence gives no guarantee of satisfiability or of a broad domain.

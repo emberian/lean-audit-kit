@@ -1,5 +1,6 @@
 import LeanAudit.Commands
 import LeanAudit.Graph
+import LeanAudit.KernelBarriers
 import LeanAudit.TwinsReport
 import LeanAudit.Mutate
 import LeanAudit.Ratchet

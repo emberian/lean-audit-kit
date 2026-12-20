@@ -434,7 +434,11 @@ private unsafe def ratchetCmd (args : List String) : IO UInt32 := do
   return 0
 
 unsafe def main (args : List String) : IO UInt32 := do
-  if args.contains "--help" then IO.println usage; IO.println twinsUsage; return 0
+  if args.contains "--help" then
+    IO.println usage
+    IO.println twinsUsage
+    IO.println "Default and --only proofs check public theorem statements for kernel reduction barriers. --kernel adds proof replay."
+    return 0
   try
     match args with
     | "twins-db" :: rest => return ← twinsDb rest

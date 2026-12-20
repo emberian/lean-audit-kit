@@ -117,8 +117,8 @@ structure AuditOptions where
   runtimeFreeNs : Option Name := none
   deriving Inhabited
 
-/-- Scope restricts reporting. Summarize reachable helpers even when a narrower
-namespace or a single-declaration command excluded them from the output. -/
+/-- Scope restricts roots. A kernel barrier can be reported on a helper
+outside the selection, with the selected theorem as its witness. -/
 def audit (scope : Scope) (mode := Mode.all) (limits : ProofHealth.Limits := {})
     (opts : AuditOptions := {}) :
     MetaM Report := withoutModifyingEnv do

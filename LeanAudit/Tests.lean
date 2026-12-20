@@ -98,6 +98,54 @@ theorem usesCustom : True := indirect
 theorem hole : True := sorryAx True false
 theorem allow (a b : Prop) (h : a ↔ b) : a = b := propext h
 
+namespace Barriers
+
+def scanWhile (xs : Array Nat) : Nat := Id.run do
+  let mut i := 0
+  while i < xs.size do i := i + 1
+  return i
+
+theorem scanWhile_nonneg (xs : Array Nat) : 0 ≤ scanWhile xs := Nat.zero_le _
+
+def scanBounded : List Nat → Nat
+  | [] => 0
+  | _ :: xs => scanBounded xs + 1
+
+theorem scanBounded_nonneg (xs : List Nat) : 0 ≤ scanBounded xs := Nat.zero_le _
+
+partial def walkPartial (n : Nat) : Nat :=
+  if n == 0 then 0 else walkPartial (n - 1)
+
+theorem walkPartial_nonneg (n : Nat) : 0 ≤ walkPartial n := Nat.zero_le _
+
+partial def cliHelper (n : Nat) : Nat :=
+  if n == 0 then 1 else cliHelper (n - 1)
+
+theorem proofOnly : True := (fun _ : Nat => True.intro) (cliHelper 5)
+
+@[extern "lean_audit_test_read"] opaque readExternal : Nat → Nat
+theorem readExternal_nonneg (n : Nat) : 0 ≤ readExternal n := Nat.zero_le _
+
+@[extern "lean_audit_test_model"] def withModel (n : Nat) := n
+theorem withModel_eq (n : Nat) : withModel n = n := rfl
+
+opaque abstractOp : Nat → Nat
+theorem abstractOp_nonneg (n : Nat) : 0 ≤ abstractOp n := Nat.zero_le _
+
+def scanIO (xs : Array Nat) : IO Nat := do
+  let mut i := 0
+  while i < xs.size do i := i + 1
+  return i
+
+theorem io_refl (xs : Array Nat) : scanIO xs = scanIO xs := rfl
+
+private def pipeline (xs : Array Nat) := walkPartial (scanWhile xs)
+def valid (xs : Array Nat) : Prop := 0 ≤ pipeline xs
+theorem viaPredicate (xs : Array Nat) : valid xs := Nat.zero_le _
+private theorem privateRoot (xs : Array Nat) : valid xs := Nat.zero_le _
+
+end Barriers
+
 namespace ScopeV5
 structure WallCfg where
   active : Nat
@@ -385,6 +433,30 @@ private def checkAlgo : MetaM Unit := do
   let r ← check .algo ``lookups [loop, loop, loop]
   for op in ["List.contains", "List.elem", "List.find?"] do
     unless r.findings.any (·.detail.contains op) do throwError "missing {op}"
+
+open AuditSeeds.Barriers in
+private def checkBarriers : MetaM Unit := do
+  let env ← getEnv
+  let loop := "proof.opaque_while_in_spec"
+  let opaqueRule := "proof.partial_or_extern_in_spec"
+  let fs ← KernelBarriers.auditScope env #[
+    ``viaPredicate, ``scanWhile_nonneg, ``scanBounded_nonneg, ``walkPartial_nonneg,
+    ``readExternal_nonneg, ``withModel_eq, ``abstractOp_nonneg, ``io_refl, ``proofOnly, ``cliHelper]
+  expect "statement barriers" fs [loop, opaqueRule, opaqueRule]
+  for (rule, decl, kind, thm) in [
+      (loop, ``scanWhile, "Lean.Loop.forIn", ``scanWhile_nonneg),
+      (opaqueRule, ``walkPartial, "partial", ``walkPartial_nonneg),
+      (opaqueRule, ``readExternal, "@[extern]", ``readExternal_nonneg)] do
+    unless fs.any (fun f => f.decl == decl && f.severity == .P1 && f.rule == rule &&
+        f.detail.contains kind && f.detail.contains (toString thm)) do
+      throwError "missing barrier or wrong witness for {decl}\n{render fs}"
+  unless ((← getConstInfo ``proofOnly).value! true).getUsedConstants.contains ``cliHelper do
+    throwError "expected the proof to retain the helper"
+  expect "no public statement" (← KernelBarriers.auditScope env #[``privateRoot, ``proofOnly]) []
+  let r ← check .proofs ``viaPredicate [loop, opaqueRule]
+  let path := s!"{``viaPredicate} → {``valid} → {privateToUserName ``pipeline}"
+  unless r.findings.all (fun f => f.detail.contains s!"{path} → {f.decl}") do
+    throwError "missing transitive witness\n{r.text}"
 
 open AuditSeeds in
 private def checkProofs : MetaM Unit := do
@@ -927,6 +999,7 @@ set_option maxHeartbeats 2000000 in
 run_meta do
   checkAlgo
   checkProofs
+  checkBarriers
   checkCompiled
   checkIR
   checkPaths

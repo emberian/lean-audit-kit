@@ -1,4 +1,5 @@
 import LeanAudit.Probe
+import LeanAudit.KernelBarriers
 import LeanAudit.SpecCoverage
 
 open Lean Meta
@@ -282,6 +283,7 @@ private def scan (env : Environment) (fs : Fields) (e : Expr)
 
 def auditScope (env : Environment) (decls : Array Name) (single := false) : MetaM Findings := do
   let mut findings ← SpecCoverage.auditScope env decls
+  findings := findings ++ (← KernelBarriers.auditScope env decls)
   if single then return findings
   let fields := fieldsFor env decls
   let mut arities : Std.HashMap Name Nat := {}
