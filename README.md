@@ -32,7 +32,7 @@ audit=.lake/build/bin/lean-audit
 | Default | Ranked IR, typed algorithm and proof checks on the named modules. Includes private declarations and specializations. |
 | `--only ir`, `--only algo`, `--only proofs` | Run one of those passes. |
 | `--compiled` | Add argument paths, retained receivers and a census of direct calls to members of registered `@[csimp]` pairs. |
-| `--only compiled` | Just the compiled evidence. Useful on large specializations. No severity gate. |
+| `--only compiled` | Run the three compiled checks and show compiled evidence. Supports `--fail-on`. |
 | `--follow MyProject` | Enable compiled evidence and include already imported helpers under this **module** prefix. Roots stay restricted to named modules. |
 | `--ns Parser.` | Restrict reported roots by declaration prefix. Helpers can still contribute to a path. |
 | `--kernel` | Recheck each selected theorem. JSON includes individual `kernel` samples, `kernelGroups` and `kernelClusters` ranked by raw heartbeats. Divide by 1,000 for Lean's user-facing units. |
@@ -106,6 +106,14 @@ The scheduler yields `emitParallelLocMovesLoop → findIdx? → any` with `input
 * `ir.sharing` identifies a nonpersistent increment by variable and function-local IR node. It follows ownership across jump parameters and requires agreement at merges. `Unique` describes a local reference in the model. External aliases and tagged values can change runtime behavior.
 * `ir.deforest` marks projection and release of a fresh aggregate in a loop. `ir.liveCapture` names still-live reference captures and reports visible storage or return of the closure. `ir.tailModuloCons` identifies a recursive result passed directly into a returned constructor. `ir.evalTactic` highlights direct tactic dispatch inside a loop.
 * `--kernel` ranks proof families and also clusters samples by module and proof head. Look for expensive clusters of `decide`, `refl`, equality transport or a shared lemma. These are two views of the same heartbeats. A proof head does not identify the reduction that consumed them.
+
+### Checking compiler rewrites and unused fields
+
+The default audit, `--compiled` and `--only compiled` put these checks in the ranked `findings` array. Load the modules declaring the rewrites as well as the consumers you want to check.
+
+* **P0 `compiled.csimp_missed_caller`** identifies a full or partial application of the original in emitted IR, including specialized calls. Check import order and deliberate fallbacks. The final environment shows the rewrite, but cannot tell when it became available. Recursive calls, the original's own adapters and the replacement's own code are excluded.
+* **P1 `compiled.unwired_fast_def`** gives the equality proofs, the definition with callers and the sibling without callers. The search covers the loaded project, ignoring self-calls, `main` and `Test` or `Tests` scopes. Inlining or external callers can hide uses. Benchmark before choosing a direction. Lean requires a point-free equality for `@[csimp]`, so use function extensionality first for a pointwise theorem.
+* **P1 `ir.dead_field_alloc`** identifies a caller using only projections of a result whose producer does independent work for an unused field. Indices refer to zero-based object slots in IR. The check follows jump arguments and suppresses a report if any reachable arm uses the whole result. It also runs under `--only ir`.
 
 ### Reading compiled argument paths
 

@@ -102,7 +102,13 @@ def fixtures():
         compile_module(KIT / "benchmarks", name, [WORK])
     a = audit(["--kernel", "--compiled", "--fail-on", "P0", "Fixture", "FixtureBase"],
               [WORK], status=3)
-    assert [f["rule"] for f in a["findings"]] == ["trust.custom"]
+    missed, trust = a["findings"]
+    assert trust["rule"] == "trust.custom"
+    assert (missed["severity"], missed["rule"], missed["decl"]) == (
+        "P0", "compiled.csimp_missed_caller", "FixtureBase.before")
+    for flags in ([], ["--only", "compiled"]):
+        report = audit([*flags, "--fail-on", "P0", "FixtureBase"], [WORK], status=3)
+        assert report["findings"] == [missed]
     assert len(a["kernel"]) == len(a["proofs"]) == 2
     assert sum(c["terms"] for c in a["kernelClusters"]) == 2
     assert any(c["decl"] == "Fixture.lookup" and c["degree"] == 2 and

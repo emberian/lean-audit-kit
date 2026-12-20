@@ -27,7 +27,6 @@ private def parse (args : List String) (a : Args := {}) : Except String Args := 
     if a.scope.modules.isEmpty then throw "supply at least one module"
     if (a.opts.kernel || a.opts.bisectHotspots) && a.mode != .proofs && a.mode != .all then
       throw "--kernel / --bisect-hotspots requires proof analysis"
-    if a.mode == .compiled && a.gate.isSome then throw "--fail-on requires a severity-ranked pass"
     if a.opts.compiled && a.mode != .fbip && a.mode != .all && a.mode != .compiled then throw "--compiled requires IR analysis"
     if a.opts.runtimeFree && a.mode != .fbip && a.mode != .all then throw "--runtime-free requires IR analysis"
     if a.opts.mutate && (a.mode == .fbip || a.mode == .compiled) then throw "--mutate requires proof or definition analysis"

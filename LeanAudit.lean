@@ -1,4 +1,5 @@
 import LeanAudit.Commands
+import LeanAudit.CSimpAudit
 import LeanAudit.Graph
 import LeanAudit.KernelBarriers
 import LeanAudit.TwinsReport

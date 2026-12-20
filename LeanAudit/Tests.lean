@@ -1,10 +1,17 @@
 import LeanAudit
 import LeanAudit.Fixtures.Other.TwinsB
+import LeanAudit.Fixtures.Compiled
 
 open Lean Meta LeanAudit
 
 /- Run with lake env lean LeanAudit/Tests.lean. The fixtures stay out of the
 library import graph, including the deliberately untrusted declarations. -/
+namespace CompiledSeed
+@[csimp] theorem redirect : @original = @replacement := rfl
+def after (n : Nat) := original n + 4
+theorem pointFree : @fastSum = @slowSum := rfl
+end CompiledSeed
+
 namespace AuditSeeds
 
 def duplicate : Nat → Nat
@@ -541,6 +548,93 @@ private def checkIR : MetaM Unit := do
 private def body (fn : Name) (b : FnBody) : Decl :=
   .fdecl fn #[⟨⟨1⟩, false, .object⟩] .object b ⟨none, 3, 20⟩
 
+open CompiledSeed in
+private def checkReplacements : MetaM Unit := do
+  let env ← getEnv
+  let scope : Scope := {modules := #[`LeanAudit.Fixtures.Compiled]}
+  let r ← audit scope .compiled
+  let missed := "compiled.csimp_missed_caller"
+  let unwired := "compiled.unwired_fast_def"
+  let dead := "ir.dead_field_alloc"
+  -- The boxed adapters, both called siblings, a shared allocation, a
+  -- conditional equation and the theorem on one sample must stay clean.
+  expect "compiled module" r.findings [missed, unwired, dead, dead]
+  for (rule, sev, n, evidence) in [
+      (missed, Severity.P0, ``before, ["CompiledSeed.original", "CompiledSeed.replacement", toString env.mainModule]),
+      (unwired, .P1, ``fastSum, ["CompiledSeed.slowSum_eq_fastSum", "CompiledSeed.caller calls CompiledSeed.slowSum"]),
+      (dead, .P1, ``first, ["CompiledSeed.pack", "[0]", "#1"]),
+      (dead, .P1, ``codeOnly, ["CompiledSeed.repack", "[0]", "#1"])] do
+    unless r.findings.any (fun f => f.rule == rule && f.severity == sev && f.decl == n &&
+        evidence.all (fun s => f.detail.contains s)) do
+      throwError "missing {rule} witness: {r.text}"
+  let narrow ← audit {scope with ns := ``fastSum} .compiled
+  expect "count out-of-scope callers" narrow.findings [unwired]
+  let normal ← audit {only := some ``before}
+  expect "default" normal.findings [missed]
+  let clean ← audit {only := some ``CompiledSeed.after} .compiled
+  expect "compiled after rewrite" clean.findings []
+  for n in #[``first, ``codeOnly] do
+    let irOnly ← audit {only := some n} .fbip
+    expect "IR only" irOnly.findings [dead]
+  let rewrites := CSimpAudit.csimpMap env
+  let ret := FnBody.ret (.var ⟨2⟩)
+  let call := fun f => FnBody.vdecl ⟨2⟩ .object (.fap f #[.var ⟨1⟩]) ret
+  let inspect := fun n b => CSimpAudit.missed rewrites n (CFG.build b)
+  for suffix in [`_redArg, `_rarg, `_boxed, `_at_.example.spec_1._boxed] do
+    let f := ``original ++ suffix
+    expect "specialized target" (inspect `client (call f)) [missed]
+    expect "partial application" (inspect `client (.vdecl ⟨2⟩ .object (.pap f #[]) ret)) [missed]
+    expect "replacement fallback" (inspect (``replacement ++ suffix) (call f)) []
+  expect "unreachable" (inspect `client (.jdecl ⟨3⟩ #[] (call ``original) ret)) []
+  expect "lifted helper" (inspect `client (call (``original ++ `_redArg._lam_0))) []
+  expect "specialization context" (inspect `client (call (`foo._at_ ++ ``original ++ `spec_0))) []
+  let ds := #[``slowSum, ``fastSum, ``caller].filterMap fun n =>
+    (IRFbip.find? env n).map fun d => (`Lib, d)
+  let pair := fun ds table => CSimpAudit.unwired env table ds #[``CompiledSeed.pointFree] (fun _ => true)
+  expect "point free" (pair ds rewrites) [unwired]
+  expect "neither called" (pair (ds.filter (·.2.name != ``caller)) rewrites) []
+  expect "registered reverse" (pair ds (rewrites.insert ``slowSum ``fastSum)) []
+  let use := fun n => body n (call ``fastSum)
+  expect "self checks" (pair (ds ++ #[ (`App, use `main), (`App.Tests, use `sample)]) rewrites) [unwired]
+  expect "other production caller" (pair (ds.push (`App, use `entry)) rewrites) []
+
+private def checkDeadFields : MetaM Unit := do
+  let env ← getEnv
+  let x : VarId := ⟨1⟩
+  let y : VarId := ⟨2⟩
+  let z : VarId := ⟨3⟩
+  let ci : CtorInfo := ⟨`Prod.mk,0,2,0,0⟩
+  let pair := fun a b => FnBody.vdecl ⟨4⟩ .object (.ctor ci #[.var a,.var b]) (.ret (.var ⟨4⟩))
+  let j : JoinPointId := ⟨5⟩
+  let jump := fun a => FnBody.jmp j #[.var a]
+  let branch := fun a b => FnBody.case `Bool ⟨6⟩ .uint8 #[.ctor ⟨`Bool.true,1,0,0,0⟩ a, .default b]
+  let step := FnBody.vdecl z .object (.fap `Nat.add #[.var y,.var x]) (jump z)
+  let loop := fun exit => FnBody.jdecl j #[⟨y,false,.object⟩] (branch step exit) (jump x)
+  let fields := fun b => CSimpAudit.computedFields env (CFG.build b)
+  unless fields (loop (pair x y)) == #[1] && (fields (loop (pair y y))).isEmpty &&
+      (fields (.jdecl j #[⟨y,false,.object⟩] (pair x y) (jump x))).isEmpty do
+    throwError "loop-carried and shared fields confused"
+  let k : JoinPointId := ⟨7⟩
+  let joined := FnBody.jdecl k #[⟨⟨8⟩,false,.object⟩] (.ret (.var ⟨8⟩))
+    (.vdecl y .object (.pap `worker #[.var x])
+      (.vdecl z .object (.ctor ci #[.var x,.var y]) (.jmp k #[.var z])))
+  unless fields joined == #[1] do throwError "lost constructor through jump"
+  let stored := FnBody.vdecl y .object (.pap `worker #[.var x])
+    (.set x 0 (.var y) (pair x y))
+  unless (fields stored).isEmpty do throwError "stored closure reported as independent"
+  let project := fun v i k => FnBody.vdecl z .object (.proj i v) k
+  let release := fun v => FnBody.dec v 1 false false (.ret (.var z))
+  let inspect := fun k =>
+    let g := CFG.build (.vdecl x .object (.fap `produce #[]) k)
+    CSimpAudit.deadFields env (({} : CSimpAudit.Roots).insert `client (g.loopInfo (fun _ => false)))
+      fun n => if n == `produce then some (body n (loop (pair x y))) else none
+  let via := fun k => FnBody.jdecl j #[⟨y,false,.object⟩] k (jump x)
+  expect "forwarded aggregate" (inspect (via (project y 0 (release y)))) ["ir.dead_field_alloc"]
+  for escape in [FnBody.ret (.var y), pair z y,
+      .vdecl ⟨7⟩ .object (.fap `consume #[.var y]) (.ret (.var ⟨7⟩)),
+      .vdecl ⟨7⟩ .object (.proj 1 y) (.ret (.var ⟨7⟩))] do
+    expect "other use on one arm" (inspect (via (project y 0 (branch (release y) escape)))) []
+
 private def checkPaths : MetaM Unit := do
   let x : VarId := ⟨1⟩
   let t : VarId := ⟨2⟩
@@ -1002,6 +1096,8 @@ run_meta do
   checkBarriers
   checkCompiled
   checkIR
+  checkReplacements
+  checkDeadFields
   checkPaths
   checkCosts
   checkOwnership

@@ -136,11 +136,17 @@ def audit (scope : Scope) (mode := Mode.all) (limits : ProofHealth.Limits := {})
     r := {r with costs := analysis.costs}
     if mode == .algo then
       r := {r with irBodies := analysis.roots.size}
-  if mode == .compiled || opts.compiled then
-    if scope.modules.isEmpty then throwError "compiled analysis requires module roots"
+  let wantCompiled := mode == .compiled || opts.compiled
+  if mode == .all || mode == .fbip || wantCompiled then
+    let fs := CSimpAudit.deadFields env analysis.roots (IRFbip.find? env)
+    r := {r with findings := r.findings ++ fs}
+  if mode == .all || wantCompiled then
+    let fs := Compiled.findings env scope.modules scope.accepts analysis.roots
+    r := {r with findings := r.findings ++ fs}
+  if wantCompiled then
     let c := Compiled.inspect env scope.modules scope.accepts opts.follow
     r := {r with compiled := some c}
-    if mode == .compiled then return {r with irBodies := c.selected}
+    if mode == .compiled then return {r with irBodies := c.selected, findings := rank r.findings}
   let names := if mode == .fbip then #[] else (namesFor env scope).qsort Name.lt
   let mut index : AlgoPathology.Index := {}
   let mut seen : NameSet := {}

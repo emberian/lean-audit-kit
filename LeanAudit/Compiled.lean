@@ -1,4 +1,5 @@
-import LeanAudit.IRFbip
+import LeanAudit.CSimpAudit
+import LeanAudit.Twins
 
 open Lean Lean.IR
 
@@ -244,21 +245,51 @@ def analyze (ds : Array (Name × Decl)) (report : Name → Bool)
     rescans := paths links starts scans changed (owners.getD · .anonymous)
     rewrites := rewrites.qsort (fun a b => Name.lt a.theoremName b.theoremName) }
 
+/-- Use the complete loaded project to establish absence of callers. Only
+the reporting roots are restricted by module and declaration selection.
+Keep the existing --follow argument-path census separate. -/
+def findings (env : Environment) (modules : Array Name) (accepts : Name → Bool)
+    (roots : CSimpAudit.Roots) : Findings := Id.run do
+  let rewrites := CSimpAudit.csimpMap env
+  let entries := (Compiler.CSimp.ext.getState env).map
+  let source := fun n => (entries.find? n).map fun e =>
+    (Twins.moduleOf env e.thmName).getD env.mainModule
+  let mut fs := #[]
+  for (fn, info) in roots do
+    fs := fs ++ CSimpAudit.missed rewrites fn info.graph source
+  let mut ds := #[]
+  let mut names := #[]
+  for i in [:env.header.moduleNames.size] do
+    let m := env.header.moduleNames[i]!
+    if Twins.coreModule m then continue
+    for d in IRFbip.moduleDecls env i do ds := ds.push (m, d)
+    names := names ++ env.header.moduleData[i]!.constNames
+  for d in IR.getDecls env do ds := ds.push (env.mainModule, d)
+  for (n, _) in env.constants.map₂ do names := names.push n
+  let report := fun n => accepts n && (modules.isEmpty ||
+    (Twins.moduleOf env n).any modules.contains)
+  return fs ++ CSimpAudit.unwired env rewrites ds names report roots
+
 def inspect (env : Environment) (modules : Array Name) (accepts : Name → Bool)
     (follow : Option Name) : Evidence := Id.run do
-  let ms := env.header.moduleNames.filter fun m => modules.contains m || follow.any (·.isPrefixOf m)
+  let selected := fun m => if modules.isEmpty then !Twins.coreModule m else modules.contains m
+  let ms := env.header.moduleNames.filter fun m => selected m || follow.any (·.isPrefixOf m)
   let mut ds := #[]
   let mut roots : NameSet := {}
   for m in ms do
     let some idx := env.getModuleIdx? m | continue
     for d in IRFbip.moduleDecls env idx do
       ds := ds.push (m,d)
-      if modules.contains m && accepts d.name then roots := roots.insert d.name
+      if selected m && accepts d.name then roots := roots.insert d.name
+  if modules.isEmpty then
+    for d in IR.getDecls env do
+      ds := ds.push (env.mainModule, d)
+      if accepts d.name then roots := roots.insert d.name
   let entries : Array Compiler.CSimp.Entry := (Compiler.CSimp.ext.getState env).map.fold (fun acc _ e =>
     if let some idx := env.getModuleIdxFor? e.thmName then
       let m := env.header.moduleNames[idx.toNat]!
       if modules.any (·.getRoot == m.getRoot) || ms.contains m then acc.push e else acc
-    else acc) #[]
+    else if modules.isEmpty then acc.push e else acc) #[]
   let evidence := analyze ds roots.contains entries
   let rewrites := evidence.rewrites.map fun w =>
     let corroborated := w.replacementCallers.filter fun fn =>
