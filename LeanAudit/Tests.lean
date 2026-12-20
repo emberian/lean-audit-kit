@@ -406,6 +406,101 @@ theorem higherSign (x : Nat) (_ : Flipped (Spec x)) : True := trivial
 theorem invariant (x : Nat) : Spec x ↔ Spec x := Iff.rfl
 end Semantic
 
+namespace Constrained
+
+structure Meta where
+  owner : String
+  balance : UInt64
+  approved : Bool
+  key : Nat
+
+structure AccountView where
+  metadata : Meta
+  data : ByteArray
+
+def transferChecks (a : AccountView) (dst : Nat) (amt : UInt64) : Bool :=
+  a.data.get! 0 == 12 && a.metadata.key != dst && decide (amt ≤ a.metadata.balance)
+
+def guarded (a : AccountView) (dst : Nat) (amt : UInt64) : Bool :=
+  a.metadata.approved && transferChecks a dst amt
+
+theorem denied (a : AccountView) (dst : Nat) (amt : UInt64)
+    (_size : a.data.size = 170)
+    (_tag : a.data[165]? = some 2 ∧ a.data[166]! = 7 ∧ a.data.get! 167 = 0 ∧
+      a.data[168]! = 0 ∧ a.data[169]! = 0)
+    (_owner : (a.metadata.owner == "program") = true)
+    (_funds : 300 ≤ amt ∧ amt ≤ a.metadata.balance) (h : a.metadata.approved = false) :
+    guarded a dst amt = false := by
+  rw [guarded.eq_1, h]
+  rfl
+
+def credit (a : AccountView) (amt : UInt64) : AccountView :=
+  {a with metadata := {a.metadata with balance := a.metadata.balance + amt}}
+
+theorem credit_data (a : AccountView) (amt : UInt64) (_size : a.data.size = 170) :
+    (credit a amt).data = a.data := by
+  rw [credit.eq_1]
+
+def inconsistent := ∀ a : AccountView, a.data.size = 170 → a.data.size = 165 →
+  a.data[0]! = 12
+
+def enabled (b : Bool) := b && true
+
+theorem available : ∃ n : Nat, enabled (n == 3) = true := by
+  refine ⟨3, ?_⟩
+  rw [enabled.eq_1]
+  rfl
+
+def readPair (b : ByteArray) (i : Nat) : UInt16 :=
+  b[i]!.toUInt16 ||| (b[i+1]!.toUInt16 <<< 8)
+
+def word := ∀ b : ByteArray, (b.data.size == 207) = true → readPair b 165 = 513 →
+  b.extract 170 173 = ⟨#[33, 34, 35]⟩ → b[166]! = 0
+
+def collections := ∀ p : Array UInt8 × List String, 63 ≤ p.1.size → p.1[62]? = some 91 →
+  p.2.take 2 = ["tag","body"] → p.2.length < 2
+
+inductive Status where
+  | rejected | waiting | accepted
+  deriving DecidableEq
+
+def limits := ∀ (x y : UInt32) (i : Int) (v : BitVec 16) (tag : Status) (n : Lean.Name),
+  600 ≤ x → 400 ≤ y → x + y ≤ 1000 → i < -42 → 4000 < v → tag = .accepted →
+  n = `payload → x ≠ 600
+
+def alternative := ∀ (n : Nat) (b : Bool),
+  (n < 2 ∧ n > 5) ∨ ((n == 777 || n == 778) = true ∧ b = true) →
+    (if b then n < 700 else n = 0)
+
+inductive Envelope where
+  | pack (owner : String) (b : ByteArray)
+
+def fromEnvelope (e : Envelope) := match e with
+  | .pack owner b => owner == "alice" && b.size == 165 && b[164]! == 42
+
+def singleCtor := ∀ e, fromEnvelope e = true → (match e with | .pack _ b => b[164]! = 0)
+
+def readLong (b : ByteArray) (i : Nat) : UInt64 :=
+  b[i]!.toUInt64 ||| (b[i+1]!.toUInt64 <<< 8) ||| (b[i+2]!.toUInt64 <<< 16) |||
+  (b[i+3]!.toUInt64 <<< 24) ||| (b[i+4]!.toUInt64 <<< 32) ||| (b[i+5]!.toUInt64 <<< 40) |||
+  (b[i+6]!.toUInt64 <<< 48) ||| (b[i+7]!.toUInt64 <<< 56)
+
+def largeWord := ∀ b : ByteArray, b.size = 2048 → readLong b 2040 = 0x8877665544332211 →
+  b[2047]! ≠ 136
+
+def shared := ∀ (a b : UInt64) (x y : String), a = b → 8192 ≤ b → a < 8193 →
+  x = "test" → y ≠ x → y = "test"
+
+def cost (a : AccountView) : Nat :=
+  if a.data[163]! == 99 then a.metadata.key + 1 else 0
+
+theorem cost_spec (a : AccountView) (_size : a.data.size = 165) :
+    cost a = (a.data[163]! == 99).toNat * (a.metadata.key + 1) := by
+  rw [cost.eq_1]
+  cases a.data[163]! == 99 <;> simp
+
+end Constrained
+
 end AuditSeeds
 
 namespace LeanAudit.Tests
@@ -1047,6 +1142,46 @@ private def checkSemanticMutants : MetaM Unit := do
     let found ← Mutate.semanticRefute? (← getConstInfo n).value!
     if found.isSome == (n == ``trueSample) then throwError "incorrect semantic verdict on {n}"
 
+open AuditSeeds.Constrained in
+private def checkConstrained : MetaM Unit := do
+  let env ← getEnv
+  let (guards,_) ← Mutate.run env #[``guarded,``denied]
+  unless guards.totalMutants == 2 && guards.killedByConstrainGen == 1 &&
+      guards.killedBySemanticEval == 1 && guards.killedByKernel == 0 &&
+      guards.survivors.any (·.mutantKind == .dropAndRight) &&
+      guards.counterexamples.any (fun s => s.contains "dropAndLeft" &&
+        s.contains "size=170" && s.contains "[0]=12" && s.contains "[166]=7") do
+    throwError "guard inversion: {guards.text} {guards.counterexamples}"
+
+  -- Changing the helper cannot affect a request denied by the outer guard.
+  let (helpers,_) ← Mutate.run env #[``transferChecks,``denied]
+  unless helpers.totalMutants > 0 && helpers.totalMutants == helpers.survived do
+    throwError "short-circuited helper remained unresolved: {helpers.text}"
+
+  let (credits,_) ← Mutate.run env #[``credit,``credit_data]
+  unless credits.totalMutants == 3 && credits.survived == credits.totalMutants &&
+      credits.survivors.any (fun s => s.mutantKind == .dropAddRight &&
+        s.survivingTheorems == #[``credit_data]) do
+    throwError "unobserved balance change: {credits.text}"
+
+  let (sym,_) ← Mutate.run env #[``enabled,``available]
+  unless sym.killedBySymbolic == 1 && sym.killedBySemanticEval == 1 &&
+      sym.counterexamples.any (·.contains "flipLiteral") do
+    throwError "expected a symbolic existential refutation: {sym.text}"
+
+  -- The changed addition only runs on a rare tag. Neither the size premise
+  -- nor the scalar equality in the postcondition gives that tag directly.
+  let (r,_) ← Mutate.run env #[``cost,``cost_spec] {search := {maxBranches := 1}}
+  unless r.killedByConstrainGen == 6 && r.counterexamples.any
+      (fun s => s.contains "dropAddRight" && s.contains "[163]=99") do
+    throwError "missed changed branch on the first row: {r.text}"
+
+  for n in [``word,``collections,``limits,``alternative,``singleCtor,``largeWord,``shared,``inconsistent] do
+    let found ← Mutate.semanticRefute? (← getConstInfo n).value!
+    if found.isSome == (n == ``inconsistent) then throwError "incorrect constrained verdict on {n}"
+    if n == ``singleCtor && !(found.getD "").contains "[164]=42" then
+      throwError "single-constructor witness lost its tag"
+
 private def checkTransitiveIR : MetaM Unit := do
   let report ← audit {only := some ``AuditSeeds.Semantic.rootDemo} .fbip
   unless report.findings.any (fun f => f.rule == "ir.heapBox" &&
@@ -1112,6 +1247,7 @@ run_meta do
   checkTwins
   checkHealth
   checkSemanticMutants
+  checkConstrained
   checkTransitiveIR
   checkPolarity
   logInfo "LeanAudit self-tests passed"

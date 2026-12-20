@@ -1,6 +1,6 @@
 # Lean Audit Kit
 
-Find nested traversals, retained references and short-lived allocations in compiled Lean. Measure kernel replay by theorem or proof shape and check which source modules a build covers. Find one meaning written several times across Lake projects. The library and native CLI require only the pinned Lean toolchain. Version 0.6.0 pins Lean 4.37.1; earlier 0.3.0–0.4.0 analyses were tested on 4.36.0 and 4.37.0-rc2.
+Find nested traversals, retained references and short-lived allocations in compiled Lean. Measure kernel replay by theorem or proof shape and check which source modules a build covers. Find one meaning written several times across Lake projects. The library and native CLI require only the pinned Lean toolchain. Version 0.8.0 pins Lean 4.37.1. Earlier 0.3.0–0.4.0 analyses were tested on 4.36.0 and 4.37.0-rc2.
 
 [Design, measured results and roadmap](DESIGN_AND_RESULTS.md) · [Original rule guide and baseline](REPORT.md)
 
@@ -68,9 +68,13 @@ Run the module or namespace audit to check joint hypotheses and field usage. A `
 `--mutate` tests up to 16 type-correct variants per definition and 200 overall. It follows downstream proofs in scope and skips cones larger than 512 declarations. The report lists tested definitions and oversized cones. Generated equations are regenerated when possible. A stale equation proof alone cannot kill a variant.
 
 * `killedByKernel` counts rejection of a user proof during direct replay. A different proof might exist.
-* `killedBySemanticEval` requires a checked refutation of a mutated statement. See `counterexamples` for the sampled arguments.
+* `killedBySemanticEval` counts kernel-checked proofs of the negated statement. It is the sum of `killedByConstrainGen` (instantiated witnesses), `killedByClosedDecision` (closed computations) and `killedBySymbolic` (symbolic negation proofs). The `counterexamples` array identifies the theorem and arguments or proof method.
 * `survived` counts variants for which all selected theorems checked. `semanticSurvivors` identifies the subset that used new proofs or equation handling. Equivalent variants may survive even with complete coverage.
 * `inconclusive` includes the unresolved equation cases in `eqMediatedUnrefuted`. Timeouts cannot establish a kill or survival. The kill rate divides both kill counts by all tested variants.
+
+[ConstrainGen](LeanAudit/ConstrainGen.lean) opens single-constructor records and searches for inputs that satisfy the premises and reach the changed expression. It splits Boolean alternatives and conditionals, propagates scalar bounds and fills indexed buffers. For example, a constraint on a little-endian load at offset 165 can place two nonzero bytes near the end of a 170-byte input. Byte witnesses list all nonzero offsets.
+
+By default the search tries up to 48 assignments per theorem, expands records eight levels deep and synthesizes buffers of up to 2,048 elements. The first three closed decisions per variant can use up to 11.5 million raw kernel heartbeats each. Later closed decisions get up to 500,000 each. Library callers can adjust these limits in `LeanAudit.Mutate.Options`. Arithmetic hints can miss wraparound cases. Unsupported predicates and exhausted search may leave a variant inconclusive. Every reported witness must pass the original premises in the kernel, including those omitted from search.
 
 ### Comparing contracts
 

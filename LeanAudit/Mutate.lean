@@ -1,4 +1,4 @@
-import LeanAudit.Probe
+import LeanAudit.ConstrainGen
 import LeanAudit.AlgoPathology
 
 open Lean Meta
@@ -58,6 +58,9 @@ structure MutateReport where
   testedDefinitions : Array Name := #[]
   killedByKernel : Nat := 0
   killedBySemanticEval : Nat := 0
+  killedByConstrainGen : Nat := 0
+  killedByClosedDecision : Nat := 0
+  killedBySymbolic : Nat := 0
   eqMediatedUnrefuted : Nat := 0
   inconclusive : Nat := 0
   counterexamples : Array String := #[]
@@ -72,6 +75,9 @@ structure Options where
   maxTotalMutants : Nat := 200
   maxConeSize : Nat := 512
   maxHeartbeats : USize := 30000
+  search : ConstrainGen.Config := {}
+  maxDecisionHeartbeats : Nat := 11500000
+  maxLargeDecisions : Nat := 3
   deriving Inhabited
 
 private abbrev Changes := Array (MutantKind × Expr)
@@ -283,71 +289,55 @@ private def buildActiveCone (defName : Name) (userThms : Array Name)
             stack := (dep, false) :: stack
   return order
 
-private def sample (t : Expr) (idx : Nat) : MetaM Expr := do
-  let n := t.getAppFn.constName?.getD .anonymous
-  if n == `Bool then return mkConst (if idx % 2 == 0 then `Bool.false else `Bool.true)
-  let numbers := #[0,1,2,8,165,170,255]
-  if [`Nat,`Int,`UInt8,`UInt16,`UInt32,`UInt64,`Int64,`BitVec].contains n then
-    let width ← if n == `BitVec then getNatValue? t.appArg! else pure none
-    let w := if n == `UInt16 then 16 else if n == `UInt32 then 32 else if n == `Int64 then 63
-      else if n == `UInt8 then 8 else if n == `BitVec then min 4096 (width.getD 8) else 64
-    return ← mkNumeral t (if idx % 7 == 6 then 2^w-1 else numbers[idx%7]!)
-  if [`ByteArray,`List,`Array].contains n then
-    let ty := if n == `ByteArray then mkConst `UInt8 else t.appArg!
-    let ns := #[[],[0],[1],[0,1]][idx%4]!
-    let xs ← ns.mapM fun k => mkNumeral ty k
-    if n == `List then return ← mkListLit ty xs
-    let arr ← mkArrayLit ty xs
-    return if n == `Array then arr else mkApp (mkConst `ByteArray.mk) arr
-  if let some (.inductInfo i) := (← getEnv).find? n then
-    if i.ctors.length > 0 && i.ctors.length ≤ 16 then
-      try
-        let c := mkConst i.ctors[idx % i.ctors.length]! t.getAppFn.constLevels!
-        let (args,_,result) ← forallMetaTelescope (← inferType c)
-        if ← isDefEq result t then
-          for arg in args do
-            unless ← arg.mvarId!.isAssigned do
-              let ty ← instantiateMVars (← inferType arg)
-              arg.mvarId!.assign (← mkDefault ty)
-          let v ← instantiateMVars (mkAppN c args)
-          if !v.hasMVar then return v
-      catch _ => pure ()
-  mkDefault t
+private inductive Method where
+  | generated | ground | symbolic
+  deriving BEq
 
-/-- A sampled failure is counted only after checking a proof of ¬T. In
-particular a false antecedent is never a counterexample. -/
-def semanticRefute? (type : Expr) : MetaM (Option String) := Probe.isolated do
-  tryCatchRuntimeEx (Probe.bounded 450000 do
-    let mut seen : ExprSet := {}
-    let mut cols := type.getForallArity
-    for row in [:49] do
-      if (cols == 0 && row > 0) || (cols == 1 && row > 6) then break
-      try
-        let mut t := type
-        let mut args := #[]
-        let mut col := 0
-        while t.isForall do
-          let dom := t.bindingDomain!
-          let prop ← isProp dom
-          let arg ← if prop then do
-            unless (← whnf (← mkDecide dom)).isConstOf `Bool.true do failure
-            mkDecideProof dom
-          else do
-            let idx := if col == 0 then row%7 else (row/7 + (col-1)*(row%7))%7
-            sample dom idx
-          if !prop then col := col+1
-          args := args.push arg
-          t := t.bindingBody!.instantiate1 arg
-        cols := col
-        if seen.contains t then continue
-        seen := seen.insert t
-        if (← whnf (← mkDecide t)).isConstOf `Bool.false then
-          let p ← mkDecideProof (mkNot t)
-          let refutation ← withLocalDeclD `h type fun h => mkLambdaFVars #[h] (mkApp p (mkAppN h args))
-          if ← Probe.validated (mkNot type) refutation 500000 then
-            return some (String.intercalate ", " (← args.toList.mapM fun a => do return (← ppExpr a).pretty))
-      catch _ => pure ()
-    return none) (fun _ => return none)
+private structure Refutation where
+  method : Method
+  witness : String
+
+/-- Use the kernel to check *all* premise proofs together with the final
+contradiction. In particular an invalid premise disqualifies the whole row. -/
+private def checkRow (type : Expr) (values : Array Expr) (limit : Nat) :
+    MetaM (Option String) := do
+  let mut t := type
+  let mut args := #[]
+  let mut col := 0
+  while t.isForall do
+    let dom := t.bindingDomain!
+    let arg ← if ← isProp dom then mkDecideProof dom else do
+      let some arg := values[col]? | return none
+      col := col+1
+      pure arg
+    args := args.push arg
+    t := t.bindingBody!.instantiate1 arg
+  let no ← mkDecideProof (mkNot t)
+  let proof ← withLocalDeclD `h type fun h => mkLambdaFVars #[h] (mkApp no (mkAppN h args))
+  unless ← Probe.validated (mkNot type) proof limit do return none
+  if values.isEmpty then return some "closed decision"
+  let vs ← values.toList.mapM ConstrainGen.renderValue
+  return some (String.intercalate ", " vs)
+
+private def refute? (type expanded : Expr) (mutation : Option ConstrainGen.Mutation)
+    (limit : Nat) (cfg : ConstrainGen.Config := {}) : MetaM (Option Refutation) := Probe.isolated do
+  let row? ← tryCatchRuntimeEx (Probe.bounded 1200000 do
+    if !type.isForall then return ← checkRow type #[] limit
+    ConstrainGen.search type mutation (fun vs => checkRow type vs limit) cfg
+  ) fun ex => do
+    trace[Meta.debug] "Witness search interrupted: {ex.toMessageData}"
+    return none
+  if let some w := row? then
+    return some ⟨if type.isForall then .generated else .ground, w⟩
+  let tac ← `(tactic| first | (simp <;> first | omega | grind) | grind | omega | decide)
+  -- Probe.prove? validates the result at the unexpanded type in a fresh kernel check.
+  if (← Probe.prove? (mkNot type) tac 95000 (mkNot expanded)).isSome then
+    return some ⟨.symbolic, "symbolic proof of negation"⟩
+  return none
+
+/-- Search for a checked refutation, independently of a mutation trial. -/
+def semanticRefute? (type : Expr) : MetaM (Option String) := do
+  return (← refute? type type none 4000000).map (·.witness)
 
 private def equation (n : Name) : Bool :=
   match n with
@@ -368,7 +358,7 @@ private def regenerated? (ci : ConstantInfo) (owner : Name) : MetaM (Option Name
     return none) (fun _ => return none)
 
 private inductive Outcome where
-  | invalid | kernel | refuted (name : Name) (witness : String)
+  | invalid | kernel | refuted (name : Name) (evidence : Refutation)
   | unknown (equations : Bool)
   | survived (semantic : Bool)
 
@@ -377,7 +367,8 @@ private def checkDecl (cap : USize) (decl : Declaration) : MetaM (Except Kernel.
   Probe.check fun _ => env.addDeclCore cap 0 decl none
 
 private def trial (ds : Array DefinitionVal) (site : Name) (value : Expr) (cone : Array ConstantInfo)
-    (users : Array Name) (idx : Nat) (cap : USize) : MetaM Outcome := Probe.isolated do
+    (users : Array Name) (idx : Nat) (opts : Options) : MetaM Outcome := Probe.isolated do
+  let cap := opts.maxHeartbeats
   let tag := s!"_auditMut{idx}"
   let mut rename : Std.HashMap Name Name := {}
   for d in ds do rename := rename.insert d.name (d.name.appendAfter tag)
@@ -388,11 +379,14 @@ private def trial (ds : Array DefinitionVal) (site : Name) (value : Expr) (cone 
     let .ok env ← checkDecl cap decl | return .invalid
     setEnv env
   let mediated := cone.any fun ci => ci.isTheorem && equation ci.name
+  let mut unfoldNames := ({} : NameSet).insert defMutName
   let mut semantic := false
   let mut unresolved := false
+  let mut costly := 0
   for ci in cone do
     if equation ci.name && ci.isTheorem then
       if let some owner := rename[ci.name.getPrefix]? then
+        unfoldNames := unfoldNames.insert owner
         if let some eq ← regenerated? ci owner then rename := rename.insert ci.name eq
       continue
     let some decl := cloneDecl ci rename | return .unknown mediated
@@ -406,15 +400,37 @@ private def trial (ds : Array DefinitionVal) (site : Name) (value : Expr) (cone 
       if t.getUsedConstants.any (fun c => !env.contains c) then
         unresolved := true
         continue
-      -- Delta-expand explicitly. Fresh kernel definitions may have no
-      -- elaborator equation extension, so simp [name] alone can do nothing.
+      -- Closed computations often have nested decision proofs which expired
+      -- during replay. Check a fresh positive decision before trying its dual.
+      -- After an unresolved theorem, proving a later one cannot establish survival.
+      let large := costly < opts.maxLargeDecisions
+      let limit := if large || t.isForall then opts.maxDecisionHeartbeats
+        else min 500000 opts.maxDecisionHeartbeats
+      if !t.isForall then costly := costly + 1
+      if !t.isForall && !unresolved then
+        let pos? ← tryCatchRuntimeEx (Probe.bounded 70000 (some <$> mkDecideProof t)) fun ex => do
+          trace[Meta.debug] "Cannot build a decision for {ci.name}: {ex.toMessageData}"
+          return none
+        if let some proof := pos? then
+          match ← checkDecl limit.toUSize (.thmDecl {th with value := proof}) with
+          | .ok checked =>
+            setEnv checked
+            semantic := true
+            continue
+          | .error _ => trace[Meta.debug] "Positive decision did not validate for {ci.name}"
+      -- Also expand the owner of a stale equation. It can be a wrapper
+      -- around the changed helper, with its own short-circuit condition.
       let expanded := t.replace fun e => do
         let .const f ls := e.getAppFn | none
-        guard (f == defMutName)
+        guard (unfoldNames.contains f)
         let some (.defnInfo d) := env.find? f | none
         return (d.value.instantiateLevelParams d.levelParams ls).beta e.getAppArgs
-      let tac ← `(tactic| first | (intros; rfl) | (simp <;> grind) | grind)
-      if let some proof ← Probe.prove? t tac 79000 expanded then
+      let tac ← `(tactic| first | (intros; rfl) | (intros; assumption) | (simp <;> grind) | grind)
+      let direct? ← if mediated && expanded != t then
+          Probe.prove? t (← `(tactic| (intros; simp [*]))) 65000 expanded
+        else pure none
+      let proved? ← if direct?.isSome then pure direct? else Probe.prove? t tac 130000 expanded
+      if let some proof := proved? then
         let .ok env ← checkDecl cap (.thmDecl { th with value := proof })
           | return .unknown mediated
         setEnv env
@@ -425,7 +441,8 @@ private def trial (ds : Array DefinitionVal) (site : Name) (value : Expr) (cone 
         | .declTypeMismatch .. | .appTypeMismatch .. | .exprTypeMismatch .. | .letTypeMismatch .. =>
           return .kernel
         | _ => pure ()
-      if let some w ← semanticRefute? t then return .refuted ci.name w
+      let mutation := some { original := ds.back!.name, mutant := defMutName : ConstrainGen.Mutation }
+      if let some w ← refute? t expanded mutation limit opts.search then return .refuted ci.name w
       unresolved := true
   return if unresolved then .unknown mediated else .survived (semantic || mediated)
 
@@ -509,7 +526,7 @@ def run (env : Environment) (decls : Array Name) (opts : Options := {}) :
       for (kind, mutVal) in mutants do
         if sites >= opts.maxMutantsPerDef || report.totalMutants >= opts.maxTotalMutants then break
         globalIdx := globalIdx + 1
-        let result ← withCurrHeartbeats <| trial ds owner.name mutVal coneInfos sortedThms globalIdx opts.maxHeartbeats
+        let result ← withCurrHeartbeats <| trial ds owner.name mutVal coneInfos sortedThms globalIdx opts
         if let .invalid := result then continue
         if sites == 0 then report := {report with testedDefinitions := report.testedDefinitions.push d.name}
         sites := sites + 1
@@ -517,9 +534,12 @@ def run (env : Environment) (decls : Array Name) (opts : Options := {}) :
         match result with
         | .invalid => pure ()
         | .kernel => report := {report with killedByKernel := report.killedByKernel + 1}
-        | .refuted th args =>
+        | .refuted th evidence =>
           report := {report with killedBySemanticEval := report.killedBySemanticEval + 1
-                                 counterexamples := report.counterexamples.push s!"{d.name} #{sites} {kind}: {th} ({args})"}
+                                 killedByConstrainGen := report.killedByConstrainGen + (if evidence.method == .generated then 1 else 0)
+                                 killedByClosedDecision := report.killedByClosedDecision + (if evidence.method == .ground then 1 else 0)
+                                 killedBySymbolic := report.killedBySymbolic + (if evidence.method == .symbolic then 1 else 0)
+                                 counterexamples := report.counterexamples.push s!"{d.name} #{sites} {kind}: {th} ({evidence.witness})"}
         | .unknown eq =>
           report := {report with inconclusive := report.inconclusive + 1
                                  eqMediatedUnrefuted := report.eqMediatedUnrefuted + (if eq then 1 else 0)}
@@ -535,6 +555,7 @@ def run (env : Environment) (decls : Array Name) (opts : Options := {}) :
 
 def MutateReport.text (m : MutateReport) : String := Id.run do
   let mut lines := #[s!"Kernel mutation | {m.totalMutants} mutants | {m.killedByKernel} kernel killed | {m.killedBySemanticEval} refuted | {m.inconclusive} inconclusive | {m.survived} survived | {m.killRatePct}% kill rate"]
+  lines := lines.push s!"Refutations | {m.killedByConstrainGen} generated witnesses | {m.killedByClosedDecision} closed decisions | {m.killedBySymbolic} symbolic proofs"
   for s in m.survivors[:20] do
     lines := lines.push s!"survivor  {s.defName}  {s.mutantKind} (#{s.siteIndex})  theorems: {s.survivingTheorems}"
   if m.survivors.size > 20 then
