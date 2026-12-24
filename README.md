@@ -32,7 +32,7 @@ audit=.lake/build/bin/lean-audit
 | Default | Ranked IR, typed algorithm and proof checks on the named modules. Includes private declarations and specializations. |
 | `--only ir`, `--only algo`, `--only proofs` | Run one of those passes. |
 | `--only statements` | Read statements, definitions and compiler overrides without running tactics or measuring proofs. This is the pass for a whole project. |
-| `--modules-from LIBDIR[=SRCDIR]` | Select every module of a library directory that has a source and imports together with the others. Skipped modules are named on stderr. |
+| `--modules-from LIBDIR[=SRCDIR]` | Select every module of a library directory that has a source and imports together with the others. Skipped modules are named on stderr. Each cause besides a second `main` is reported as an error with its count, and the exit status is 1. |
 | `--jobs N` | Check theorem statements on N threads. |
 | `--compiled` | Add argument paths, retained receivers and a census of direct calls to members of registered `@[csimp]` pairs. |
 | `--only compiled` | Run the three compiled checks and show compiled evidence. Supports `--fail-on`. |

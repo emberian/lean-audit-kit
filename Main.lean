@@ -129,7 +129,26 @@ private def realized (n : Name) : Bool :=
         ["eq_def", "eq_unfold", "induct", "fun_cases", "else_eq", "mutual_induct"].contains s
     | _ => true
 
-private partial def importable (mods : Array Name) :
+private def moduleImport? (reason : String) : Option Name :=
+  (reason.dropPrefix? "imports ").map (·.toString.toName)
+
+/-- Skipped modules by the module that caused it, with how many it took along. -/
+private def skipCauses (skips : Array (Name × String)) (unread : Std.HashMap Name String) :
+    Array (Name × String × Nat) := Id.run do
+  let why : Std.HashMap Name String := skips.foldl (fun m (n, w) => m.insert n w) unread
+  let mut count : Std.HashMap Name (String × Nat) := {}
+  for (m, _) in skips do
+    let mut x := m
+    let mut fuel := skips.size + 1
+    while fuel > 0 do
+      fuel := fuel - 1
+      let some next := (why[x]?).bind moduleImport? | break
+      x := next
+    let (w, k) := count.getD x (why.getD x "not found on LEAN_PATH", 0)
+    count := count.insert x (w, k + 1)
+  return (count.toArray.map fun (n, w, k) => (n, w, k)).qsort fun a b => a.2.2 > b.2.2
+
+private partial def importable (mods : Array Name) (unread : IO.Ref (Std.HashMap Name String)) :
     IO (Array Name × Array (Name × String) × Std.HashMap Name (Array Name)) := do
   let info ← IO.mkRef ({} : Std.HashMap Name (Option (Array Name × Array Name)))
   let order ← IO.mkRef (#[] : Array Name)
@@ -140,13 +159,14 @@ private partial def importable (mods : Array Name) :
       info.modify (·.insert m (some (#[], #[]))); order.modify (·.push m); return
     try
       let f ← findOLean m
-      if !(← f.pathExists) then return
+      if !(← f.pathExists) then
+        unread.modify (·.insert m "artifact missing"); return
       let (data, _) ← readModuleData f
       let imps := data.imports.map (·.module)
       for i in imps do visit i
       info.modify (·.insert m (some (imps, data.constNames)))
       order.modify (·.push m)
-    catch _ => return
+    catch e => unread.modify (·.insert m s!"unreadable: {e}")
   for m in mods do visit m
   let info ← info.get
   let mut bad : Std.HashMap Name String := {}
@@ -166,7 +186,7 @@ private partial def importable (mods : Array Name) :
     match info[m]? with
     | some (some _) =>
       if let some why := bad[m]? then skipped := skipped.push (m, why) else keep := keep.push m
-    | _ => skipped := skipped.push (m, "artifact missing")
+    | _ => skipped := skipped.push (m, (← unread.get).getD m "artifact missing")
   let imports := info.fold (fun (m : Std.HashMap Name (Array Name)) k v =>
     match v with | some (imps, _) => m.insert k imps | none => m) {}
   return (keep, skipped, imports)
@@ -213,7 +233,7 @@ private unsafe def twinsDb (args : List String) : IO UInt32 := do
     | [] => break
   if mods.isEmpty then IO.eprintln twinsUsage; return 2
   initSearchPath (← findSysroot)
-  let (kept, skips, imports) ← importable mods
+  let (kept, skips, imports) ← importable mods (← IO.mkRef {})
   for (m, why) in skips do IO.eprintln s!"skipped {m}: {why}"
   mods := kept
   -- Executable roots each define `main`, and stale artifacts may clash.
@@ -472,15 +492,23 @@ unsafe def main (args : List String) : IO UInt32 := do
     initSearchPath (← findSysroot)
     enableInitializersExecution
     let mut a := a
-    for lib in a.libs do
-      let (found, _) ← modulesUnder lib
-      let (kept, skips, _) ← importable (a.scope.modules ++ found)
+    let mut partialNotes : Array String := #[]
+    if !a.libs.isEmpty then
+      let mut all := a.scope.modules
+      for lib in a.libs do all := all ++ (← modulesUnder lib).1
+      let unread ← IO.mkRef {}
+      let (kept, skips, _) ← importable all unread
       for (m, why) in skips do IO.eprintln s!"skipped {m}: {why}"
+      for (m, why, k) in skipCauses skips (← unread.get) do
+        -- Executable roots each declare `main`; one of them is enough here.
+        unless why.startsWith "declares main" do
+          partialNotes := partialNotes.push s!"{k} of {all.size} modules not audited because of {m}: {why}"
       a := {a with scope.modules := kept}
     let imports := a.scope.modules.map fun m => ({ module := m } : Import)
     let env ← importModules imports {} (loadExts := true)
     let ctx : Core.Context := { fileName := "<lean-audit>", fileMap := default, maxRecDepth := 8192, maxHeartbeats := 0 }
     let (r, _) ← (Meta.MetaM.run' (audit a.scope a.mode {} a.opts)).toIO ctx { env }
+    let r := {r with errors := partialNotes ++ r.errors}
     output a.json r (fun _ => r.text)
     -- A proof audit of one definition may find statements outside the selection.
     if r.definitions + r.proofs.size + r.irBodies == 0 && r.findings.isEmpty then

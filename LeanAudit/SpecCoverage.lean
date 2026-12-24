@@ -248,8 +248,9 @@ def auditScope (env : Environment) (decls : Array Name) : MetaM Findings := do
     match env.find? n with
     | some (.thmInfo d) =>
       assumptions ← withCurrHeartbeats <| inspectBinders env d assumptions
-    | some (.defnInfo _) =>
-      unless isInstanceCore env n do roots := roots.insert n
+    | some (.defnInfo d) =>
+      -- A constant is its own specification; the length of a tag is all there is to prove.
+      unless isInstanceCore env n || !d.type.isForall do roots := roots.insert n
     | _ => pure ()
   let mut fs := assumptions.issues
   let missing := unproduced env assumptions.targets

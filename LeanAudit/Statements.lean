@@ -377,7 +377,7 @@ private def parallel (jobs : Nat) (xs : Array α) (f : α → MetaM Findings) : 
   return out
 
 def auditScope (env : Environment) (names : Array Name) (jobs := 1) : MetaM Findings := do
-  let names := names.filter fun n => Probe.project env n && !Twins.hidden env (privateToUserName n)
+  let names := names.filter fun n => Probe.project env n && !Twins.hidden env (privateToUserName n) && !env.isProjectionFn n
   -- Definitions a selected statement mentions may live in another module.
   let mut shapes : Std.HashMap Name Shape := {}
   let mut todo := names.toList

@@ -46,7 +46,7 @@ private def auxSuffixes : List String :=
    "binductionOn", "ibelow", "ctorIdx", "toCtorIdx", "sizeOf_spec", "injEq", "inj",
    "eq_def", "eq_unfold", "induct", "mutual_induct", "fun_cases", "ext_iff", "ctorElim",
    "ctorElimType", "elim", "noConfusionInfo", "induct_unfolding", "partial_correctness",
-   "fixpoint_induct", "ofNat_toCtorIdx", "toCtorIdx_ofNat"]
+   "fixpoint_induct", "ofNat_toCtorIdx", "toCtorIdx_ofNat", "congr_simp", "hcongr"]
 
 /-- A component like `instReprFoo` names a (usually derived) instance's helpers. -/
 def derivedInstance : Name → Bool
