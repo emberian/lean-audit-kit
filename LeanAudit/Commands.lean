@@ -3,6 +3,7 @@ import LeanAudit.Compiled
 import LeanAudit.KernelProfile
 import LeanAudit.AlgoPathology
 import LeanAudit.ProofHealth
+import LeanAudit.Statements
 import LeanAudit.Mutate
 
 open Lean Meta Elab Command
@@ -41,7 +42,7 @@ def Report.text (r : Report) : String := Id.run do
   let counts := #[Severity.P0, .P1, .P2].map fun sev =>
     s!"{sev} {(r.findings.filter (·.severity == sev)).size}"
   lines := lines.push (String.intercalate " | " (counts.push s!"errors {r.errors.size}").toList)
-  if !r.proofs.isEmpty then
+  if r.proofs.any (·.metrics.dag > 0) then
     let closed := (r.proofs.filter (·.axioms.isEmpty)).size
     let axs := r.proofs.foldl (fun (s : NameSet) p => p.axioms.foldl (·.insert ·) s) {}
     lines := lines.push s!"{closed} axiom-free | axiom union {axs.toArray.qsort Name.lt}"
@@ -104,7 +105,7 @@ private def bodiesFor (env : Environment) (scope : Scope) : Array IR.Decl := Id.
   return ds.filter fun d => scope.accepts d.name
 
 inductive Mode where
-  | all | fbip | algo | proofs | compiled
+  | all | fbip | algo | proofs | compiled | statements
   deriving BEq
 
 structure AuditOptions where
@@ -115,6 +116,7 @@ structure AuditOptions where
   bisectHotspots : Bool := false
   runtimeFree : Bool := false
   runtimeFreeNs : Option Name := none
+  jobs : Nat := 1
   deriving Inhabited
 
 /-- Scope restricts roots. A kernel barrier can be reported on a helper
@@ -127,12 +129,13 @@ def audit (scope : Scope) (mode := Mode.all) (limits : ProofHealth.Limits := {})
   let wantKernel := opts.kernel || opts.bisectHotspots
   for m in scope.modules do
     if (env.getModuleIdx? m).isNone then throwError "module not imported: {m}"
-  let bodies := if mode == .proofs then #[] else (bodiesFor env scope).map fun entry =>
+  let typed := mode == .proofs || mode == .statements
+  let bodies := if typed then #[] else (bodiesFor env scope).map fun entry =>
     match IR.findEnvDecl env entry.name with
     | some (decl@(.fdecl ..)) => decl
     | _ => entry
   let analysis := Cost.inspect bodies (IRFbip.find? env)
-  if mode != .proofs then
+  if !typed then
     r := {r with costs := analysis.costs}
     if mode == .algo then
       r := {r with irBodies := analysis.roots.size}
@@ -160,6 +163,8 @@ def audit (scope : Scope) (mode := Mode.all) (limits : ProofHealth.Limits := {})
     try
       match env.find? n with
       | some (.thmInfo th) =>
+        if mode == .statements then
+          r := { r with proofs := r.proofs.push { decl := n, metrics := default, axioms := #[] } }
         if scope.accepts n && (mode == .all || mode == .proofs) then
           let (data, fs) ← withCurrHeartbeats <| ProofHealth.audit th limits
           r := { r with proofs := r.proofs.push data, findings := r.findings ++ fs }
@@ -182,6 +187,16 @@ def audit (scope : Scope) (mode := Mode.all) (limits : ProofHealth.Limits := {})
       r := { r with findings := r.findings ++ scopeFs }
     catch ex =>
       r := { r with errors := r.errors.push s!"ProofHealth.auditScope: {← ex.toMessageData.toString}" }
+  if mode == .all || typed then
+    try
+      let fs ← Statements.auditScope env names opts.jobs
+      -- `ProofHealth` already reports a bare premise that is the conclusion.
+      r := { r with findings := r.findings ++ fs.filter fun f =>
+        f.rule != "spec.restated_premise" || !r.findings.any fun g => g.rule == "spec.identity" && g.decl == f.decl }
+      if mode == .statements then
+        r := { r with findings := r.findings ++ (← SpecCoverage.auditScope env names) }
+    catch ex =>
+      r := { r with errors := r.errors.push s!"Statements: {← ex.toMessageData.toString}" }
   for n in names do
     if index.contains n then
       r := { r with definitions := r.definitions+1, findings := r.findings ++ AlgoPathology.findings index n }

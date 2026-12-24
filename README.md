@@ -1,6 +1,6 @@
 # Lean Audit Kit
 
-Find nested traversals, retained references and short-lived allocations in compiled Lean. Measure kernel replay by theorem or proof shape and check which source modules a build covers. Find one meaning written several times across Lake projects. The library and native CLI require only the pinned Lean toolchain. Version 0.8.0 pins Lean 4.37.1. Earlier 0.3.0–0.4.0 analyses were tested on 4.36.0 and 4.37.0-rc2.
+Find nested traversals, retained references and short-lived allocations in compiled Lean. Measure kernel replay by theorem or proof shape and check which source modules a build covers. Find one meaning written several times across Lake projects. The library and native CLI require only the pinned Lean toolchain. Version 0.9.0 pins Lean 4.37.1. Earlier 0.3.0–0.4.0 analyses were tested on 4.36.0 and 4.37.0-rc2.
 
 [Design, measured results and roadmap](DESIGN_AND_RESULTS.md) · [Original rule guide and baseline](REPORT.md)
 
@@ -31,6 +31,9 @@ audit=.lake/build/bin/lean-audit
 |---|---|
 | Default | Ranked IR, typed algorithm and proof checks on the named modules. Includes private declarations and specializations. |
 | `--only ir`, `--only algo`, `--only proofs` | Run one of those passes. |
+| `--only statements` | Read statements, definitions and compiler overrides without running tactics or measuring proofs. This is the pass for a whole project. |
+| `--modules-from LIBDIR[=SRCDIR]` | Select every module of a library directory that has a source and imports together with the others. Skipped modules are named on stderr. |
+| `--jobs N` | Check theorem statements on N threads. |
 | `--compiled` | Add argument paths, retained receivers and a census of direct calls to members of registered `@[csimp]` pairs. |
 | `--only compiled` | Run the three compiled checks and show compiled evidence. Supports `--fail-on`. |
 | `--follow MyProject` | Enable compiled evidence and include already imported helpers under this **module** prefix. Roots stay restricted to named modules. |
@@ -54,6 +57,19 @@ The default audit and `--only proofs` follow public theorem statements through p
 * `proof.partial_or_extern_in_spec` flags a recursive `partial def` or an `@[extern]` opaque declaration. The kernel cannot unfold the runtime implementation. An ordinary abstract `opaque` interface alone does not trigger the rule.
 
 These checks report dependencies. A theorem such as `0 ≤ scan xs` can still be proved by `Nat.zero_le _` without evaluating `scan`.
+
+### Statements that say less than they seem to
+
+These rules run in the default audit, `--only proofs` and `--only statements`. They open project predicates and read the result.
+
+* **P0 `spec.unlocated_collision`** flags `P ∨ ∃ x y, x ≠ y ∧ H x = H y`, or a premise that denies the second half. A function into a smaller type always has such a pair, so the disjunction holds whatever `P` is and the premise is false. Name the inputs: `∃ x ∈ qs, ∃ y ∈ qs, …` over the values the statement's own objects hashed is not reported.
+* **P0 `spec.false_injectivity`** flags a premise `∀ x y, f x = f y → x = y` whose domain holds more bits than its codomain. Sizes are known for words, products and records of them. Unbounded types count as larger than any word. Abstract types are skipped.
+* **P1 `spec.restated_premise`** flags a conclusion whose every conjunct is a premise, part of one, or a field of a record the theorem takes.
+* **P1 `spec.ignored_input`** flags quantified inputs that no part of the statement depends on, following definitions that discard an argument.
+* **P1 `spec.true_conclusion`, `spec.trivial_predicate`, `spec.constant_checker`** flag a conclusion true by its form, a predicate that holds of everything and a Boolean check with one answer.
+* **P1 `trust.implemented_by`, `trust.extern`** list compiler overrides that no theorem ties to the definition. **P0 `trust.csimp`** flags a rewrite whose equality proof uses an axiom besides `propext`, `Classical.choice` and `Quot.sound`.
+
+A statement that mentions no project constant is a law of logic or arithmetic and is not reported as restated or true by form.
 
 ### Interpreting semantic checks
 

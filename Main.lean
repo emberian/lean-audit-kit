@@ -4,7 +4,7 @@ import LeanAudit.Ratchet
 
 open Lean LeanAudit
 
-private def usage := "Usage: lean-audit [--ns Namespace.] [--only proofs|ir|algo|compiled] [--compiled] [--follow PREFIX] [--kernel] [--bisect-hotspots] [--mutate] [--runtime-free] [--runtime-free-ns PREFIX] [--fail-on P0|P1|P2] [--json FILE|-] MODULE ...\n       lean-audit --graph DIR FAMILY [--artifacts DIR] [--json FILE|-] [ENTRY ...]\n       lean-audit snapshot OUT.json [--ns PREFIX] MODULE ...\n       lean-audit ratchet BASE_JSON_OR_LIBDIR [CUR_LIBDIR] [--implication] [--ns PREFIX] [--json FILE|-] [--fail-on P0|P1|P2] [MODULE ...]\nSearches LEAN_PATH. Only load trusted Lean modules."
+private def usage := "Usage: lean-audit [--ns Namespace.] [--only statements|proofs|ir|algo|compiled] [--jobs N] [--modules-from LIBDIR[=SRCDIR]] [--compiled] [--follow PREFIX] [--kernel] [--bisect-hotspots] [--mutate] [--runtime-free] [--runtime-free-ns PREFIX] [--fail-on P0|P1|P2] [--json FILE|-] MODULE ...\n       lean-audit --graph DIR FAMILY [--artifacts DIR] [--json FILE|-] [ENTRY ...]\n       lean-audit snapshot OUT.json [--ns PREFIX] MODULE ...\n       lean-audit ratchet BASE_JSON_OR_LIBDIR [CUR_LIBDIR] [--implication] [--ns PREFIX] [--json FILE|-] [--fail-on P0|P1|P2] [MODULE ...]\nSearches LEAN_PATH. Only load trusted Lean modules."
 
 private structure Args where
   scope : Scope := {}
@@ -14,6 +14,8 @@ private structure Args where
   opts : AuditOptions := {}
   gate : Option Severity := none
   json : Option String := none
+  /-- Library directories whose modules are all selected. -/
+  libs : Array String := #[]
 
 private def parse (args : List String) (a : Args := {}) : Except String Args := do
   match args with
@@ -24,7 +26,7 @@ private def parse (args : List String) (a : Args := {}) : Except String Args := 
         throw "graph mode accepts only entries, --artifacts and --json"
       return a
     if a.artifacts.isSome then throw "--artifacts requires --graph"
-    if a.scope.modules.isEmpty then throw "supply at least one module"
+    if a.scope.modules.isEmpty && a.libs.isEmpty then throw "supply at least one module"
     if (a.opts.kernel || a.opts.bisectHotspots) && a.mode != .proofs && a.mode != .all then
       throw "--kernel / --bisect-hotspots requires proof analysis"
     if a.opts.compiled && a.mode != .fbip && a.mode != .all && a.mode != .compiled then throw "--compiled requires IR analysis"
@@ -42,6 +44,13 @@ private def parse (args : List String) (a : Args := {}) : Except String Args := 
   | "--kernel" :: rest => parse rest {a with opts.kernel := true}
   | "--bisect-hotspots" :: rest =>
     parse rest {a with opts := {a.opts with kernel := true, bisectHotspots := true}}
+  | "--jobs" :: n :: rest =>
+    let some jobs := n.toNat? | throw "expected a number of threads"
+    if jobs == 0 then throw "expected a number of threads"
+    parse rest {a with opts.jobs := jobs}
+  | "--modules-from" :: dir :: rest =>
+    if dir.startsWith "-" then throw "expected a library directory"
+    parse rest {a with libs := a.libs.push dir}
   | "--mutate" :: rest => parse rest {a with opts.mutate := true}
   | "--runtime-free" :: rest => parse rest {a with opts.runtimeFree := true}
   | "--runtime-free-ns" :: pre :: rest =>
@@ -56,10 +65,11 @@ private def parse (args : List String) (a : Args := {}) : Except String Args := 
     if a.mode != .all then throw "expected one pass"
     let mode ← match pass with
       | "proofs" => pure Mode.proofs
+      | "statements" => pure Mode.statements
       | "compiled" => pure Mode.compiled
       | "ir" => pure Mode.fbip
       | "algo" => pure Mode.algo
-      | _ => throw "expected proofs, ir, algo or compiled"
+      | _ => throw "expected statements, proofs, ir, algo or compiled"
     parse rest {a with mode}
   | "--fail-on" :: threshold :: rest =>
     if a.gate.isSome then throw "expected one severity"
@@ -461,6 +471,12 @@ unsafe def main (args : List String) : IO UInt32 := do
       return 0
     initSearchPath (← findSysroot)
     enableInitializersExecution
+    let mut a := a
+    for lib in a.libs do
+      let (found, _) ← modulesUnder lib
+      let (kept, skips, _) ← importable (a.scope.modules ++ found)
+      for (m, why) in skips do IO.eprintln s!"skipped {m}: {why}"
+      a := {a with scope.modules := kept}
     let imports := a.scope.modules.map fun m => ({ module := m } : Import)
     let env ← importModules imports {} (loadExts := true)
     let ctx : Core.Context := { fileName := "<lean-audit>", fileMap := default, maxRecDepth := 8192, maxHeartbeats := 0 }

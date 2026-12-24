@@ -501,6 +501,55 @@ theorem cost_spec (a : AccountView) (_size : a.data.size = 165) :
 
 end Constrained
 
+/-! Statements that say less than they seem to, each beside a sound neighbour. -/
+namespace Statements
+
+def Collides (H : List Nat → Fin 7) : Prop := ∃ a b, a ≠ b ∧ H a = H b
+def CollidesIn (H : List Nat → Fin 7) (qs : List (List Nat)) : Prop :=
+  ∃ a ∈ qs, ∃ b ∈ qs, a ≠ b ∧ H a = H b
+theorem anywhere (H : List Nat → Fin 7) (a b : List Nat) (h : H a = H b) : a = b ∨ Collides H :=
+  if e : a = b then .inl e else .inr ⟨a, b, e, h⟩
+theorem denied (H : List Nat → Fin 7) (free : ¬ Collides H) (a b : List Nat) (h : H a = H b) : a = b :=
+  (anywhere H a b h).resolve_right free
+structure Pair (H : List Nat → Fin 7) where
+  a : List Nat
+  b : List Nat
+  ne : a ≠ b
+  eq : H a = H b
+theorem packaged (H : List Nat → Fin 7) (a b : List Nat) (h : H a = H b) : a = b ∨ Nonempty (Pair H) :=
+  if e : a = b then .inl e else .inr ⟨⟨a, b, e, h⟩⟩
+theorem located (H : List Nat → Fin 7) (a b : List Nat) (h : H a = H b) : a = b ∨ CollidesIn H [a, b] :=
+  if e : a = b then .inl e else .inr ⟨a, by simp, b, by simp, e, h⟩
+
+structure Block where
+  lo : BitVec 64
+  hi : BitVec 64
+def Free (H : Block → BitVec 64) : Prop := ∀ x y, H x = H y → x = y
+theorem shrinks (H : Block → BitVec 64) (h : Free H) (x y : Block) (e : H x = H y) : x.lo = y.lo := by
+  rw [h x y e]
+theorem widens (f : BitVec 64 → Block) (h : ∀ x y, f x = f y → x = y) (x y : BitVec 64)
+    (e : f x = f y) : x.toNat = y.toNat := by rw [h x y e]
+
+structure Cert where
+  amount : Nat
+  solvent : amount ≤ 100
+def Solvent (c : Cert) : Prop := c.amount ≤ 100
+theorem fieldAgain (c : Cert) : Solvent c := c.solvent
+theorem weaker (c : Cert) : c.amount ≤ 200 := Nat.le_trans c.solvent (by decide)
+
+def denoted (_ : List Nat) : Nat := 0
+def forwarded (xs : List Nat) : Nat := denoted (xs.map (· + 1))
+theorem agrees (xs : List Nat) : denoted xs = forwarded xs := rfl
+theorem reverses (xs : List Nat) : xs.reverse.length = xs.length := List.length_reverse
+def approve (_ : List Nat) : Bool := true
+def Fine (n : Nat) : Prop := n = n
+
+def swift (n : Nat) : Nat := n + 1
+theorem reflexive (n : Nat) : swift n = swift n := rfl
+@[implemented_by swift] def slow (n : Nat) : Nat := n + 1
+
+end Statements
+
 end AuditSeeds
 
 namespace LeanAudit.Tests
@@ -928,7 +977,22 @@ private def checkSpecCoverage : MetaM Unit := do
   let some branch := fs.find? (·.decl == ``dispatch) | throwError "missing dispatch"
   unless branch.detail.contains (toString ``Op.c) && branch.detail.contains (toString ``Op.d) do
     throwError "wrong missing constructors {branch.detail}"
-  discard <| check .proofs ``wrongType ["spec.uninhabited_class"]
+  discard <| check .proofs ``wrongType ["spec.uninhabited_class", "spec.true_conclusion"]
+
+open AuditSeeds.Statements in
+private def checkStatements : MetaM Unit := do
+  let r ← audit { ns := `AuditSeeds.Statements } .statements (opts := { jobs := 2 })
+  unless r.errors.isEmpty do throwError "statement errors {r.errors}"
+  let fs := r.findings.filter fun f => !["spec.shape_only_coverage", "spec.record_hypothesis"].contains f.rule
+  let expected := [
+    ("spec.unlocated_collision", ``anywhere), ("spec.unlocated_collision", ``denied),
+    ("spec.unlocated_collision", ``packaged), ("spec.false_injectivity", ``shrinks),
+    ("spec.restated_premise", ``fieldAgain), ("spec.ignored_input", ``agrees),
+    ("spec.constant_checker", ``approve), ("spec.trivial_predicate", ``Fine),
+    ("spec.true_conclusion", ``reflexive), ("trust.implemented_by", ``slow)]
+  for (rule, n) in expected do
+    unless fs.any fun f => f.rule == rule && f.decl == n do throwError "missing {rule} on {n}\n{render fs}"
+  unless fs.size == expected.length do throwError "extra statement findings\n{render fs}"
 
 open AuditSeeds.MutV5 in
 private def checkMutateV5 : MetaM Unit := do
@@ -1240,6 +1304,7 @@ run_meta do
   checkKernel
   checkScopeV5
   checkSpecCoverage
+  checkStatements
   checkMutateV5
   checkBisectV5
   checkRuntimeFreeV5
